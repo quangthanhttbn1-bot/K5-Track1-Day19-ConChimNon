@@ -46,7 +46,7 @@ Ba option đều lấy từ Solution Parking Lot ngày 17, không thêm ý tư�
 
 **Prototype** (xem [prototype-link.md](prototype-link.md)):
 - **A:** *(link)*
-- **B:** *(link)*
+- **B:** https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option-b/
 - **C:** *(link)*
 
 ## 4. Đóng góp của từng thành viên
