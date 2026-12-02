@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Option A: Sổ ghi nợ tự tay (Không AI) — Prototype Day 19</title>
+  <style>
+    :root {
+      --bg-page: #eef2f6;
+      --bg-panel: #ffffff;
+      --bg-app: #f6f8fb;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #0f766e;
+      --primary-hover: #0d625b;
+      --primary-light: #ccfbf1;
+      --primary-tint: #f0fdfa;
+      --accent: #0284c7;
+      --accent-tint: #f0f9ff;
+      --warn: #b45309;
+      --warn-tint: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #dc2626;
+      --danger-tint: #fef2f2;
+      --success: #15803d;
+      --success-tint: #dcfce7;
+      --shadow-phone: 0 24px 60px rgba(15, 23, 42, 0.18), 0 4px 16px rgba(15, 23, 42, 0.08);
+      --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    .lab-layout {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* Lab Facilitator Panel */
+    .lab-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      position: sticky;
+      top: 20px;
+    }
+
+    .lab-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-tint);
+      color: var(--primary);
+      border: 1px solid #99f6e4;
+      margin-bottom: 10px;
+    }
+
+    .lab-panel h1 {
+      font-size: 18px;
+      margin: 0 0 6px;
+      line-height: 1.3;
+    }
+
+    .lab-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 16px;
+      line-height: 1.45;
+    }
+
+    .lab-section {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+
+    .lab-section h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      margin: 0 0 10px;
+    }
+
+    .scenario-btn-group {
+      display: grid;
+      gap: 8px;
+    }
+
+    .scenario-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .scenario-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-tint);
+    }
+
+    .scenario-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-tint);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+    }
+
+    .scenario-btn strong {
+      display: block;
+      font-size: 13px;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .scenario-btn span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .fixture-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .fixture-box p {
+      margin: 0 0 6px;
+    }
+
+    .fixture-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .lab-actions-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-lab-secondary {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn-lab-secondary:hover {
+      background: #f8fafc;
+    }
+
+    .action-log {
+      max-height: 160px;
+      overflow-y: auto;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .action-log-item {
+      margin-bottom: 4px;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
+      padding-bottom: 4px;
+    }
+
+    .action-log-item:last-child {
+      margin-bottom: 0;
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    /* Phone Stage */
+    .phone-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .phone-frame {
+      width: 390px;
+      height: 810px;
+      background: var(--bg-app);
+      border-radius: 40px;
+      border: 10px solid #1e293b;
+      box-shadow: var(--shadow-phone);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      background: #fff;
+      padding: 10px 18px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      border-bottom: 1px solid #f1f5f9;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--text-muted);
+    }
+
+    .status-pill.t1 {
+      background: var(--warn-tint);
+      color: var(--warn);
+      border: 1px solid var(--warn-border);
+    }
+
+    /* Push Notification Simulation */
+    .push-banner {
+      position: absolute;
+      top: 42px;
+      left: 12px;
+      right: 12px;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.96);
+      color: #fff;
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35);
+      display: none;
+      cursor: pointer;
+      animation: slideDown 0.25s ease;
+    }
+
+    .push-banner.show {
+      display: block;
+    }
+
+    @keyframes slideDown {
+      from { transform: translateY(-16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .push-banner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .push-banner-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .push-banner-body {
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.35;
+    }
+
+    /* App Scroll Area */
+    .app-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 24px;
+    }
+
+    /* App Header */
+    .app-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .app-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      color: var(--text-main);
+    }
+
+    .icon-btn:hover {
+      background: #f8fafc;
+    }
+
+    .page-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .tag-no-ai {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    /* Wallet Card */
+    .wallet-card {
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+      color: #fff;
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.22);
+    }
+
+    .wallet-label {
+      font-size: 12px;
+      opacity: 0.88;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .wallet-balance {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 6px 0 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .quick-btn {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      border-radius: 12px;
+      padding: 9px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s ease;
+    }
+
+    .quick-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    /* Cards & Lists */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .reminder-hero {
+      background: var(--warn-tint);
+      border: 1.5px solid #f59e0b;
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .reminder-hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--warn);
+      margin-bottom: 6px;
+    }
+
+    .reminder-hero-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 4px;
+      color: var(--text-main);
+    }
+
+    .reminder-hero-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0 0 10px;
+      line-height: 1.4;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 14px 0 8px;
+    }
+
+    .section-header h3 {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .debt-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .debt-item.due {
+      border-color: #f59e0b;
+      background: #fffdf7;
+    }
+
+    .debt-item.paid {
+      opacity: 0.72;
+      background: #f8fafc;
+    }
+
+    .debt-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .debt-person {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .debt-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .debt-sub {
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .debt-amount {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      text-align: right;
+    }
+
+    .debt-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin: 6px 0 8px;
+      line-height: 1.4;
+    }
+
+    .debt-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .pill-due {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .pill-scheduled {
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .pill-paid {
+      background: var(--success-tint);
+      color: var(--success);
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: #f8fafc;
+    }
+
+    .btn-danger-outline {
+      background: #fff;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .btn-danger-outline:hover {
+      background: var(--danger-tint);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-row > * {
+      flex: 1;
+    }
+
+    /* Expectation Notice */
+    .expectation-note {
+      background: #f8fafc;
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin: 12px 0;
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text-main);
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 64px;
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .chip.selected {
+      background: var(--primary-tint);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .contact-picker-trigger {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    /* Evidence Box */
+    .evidence-card {
+      background: var(--accent-tint);
+      border: 1px solid #bae6fd;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .evidence-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #0369a1;
+      margin-bottom: 6px;
+    }
+
+    .evidence-quote {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      line-height: 1.4;
+    }
+
+    .evidence-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Transfer Summary Rows */
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f5f9;
+      gap: 10px;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+    }
+
+    .summary-key {
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .summary-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: right;
+    }
+
+    /* Modal / Bottom Sheet inside Phone */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: flex-end;
+      z-index: 50;
+    }
+
+    .sheet-backdrop.show {
+      display: flex;
+    }
+
+    .sheet-body {
+      background: #fff;
+      width: 100%;
+      max-height: 78%;
+      border-radius: 20px 20px 0 0;
+      padding: 16px;
+      overflow-y: auto;
+      animation: slideUp 0.2s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .sheet-header h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .contact-option {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      margin-bottom: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .contact-option:hover {
+      border-color: var(--primary);
+      background: var(--primary-tint);
+    }
+
+    .contact-option.selected {
+      border-color: var(--primary);
+      background: var(--primary-tint);
+    }
+
+    /* PIN Screen */
+    .pin-box {
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 18px 0 10px;
+    }
+
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      background: #fff;
+    }
+
+    .pin-dot.filled {
+      border-color: var(--primary);
+      background: var(--primary);
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .key-btn {
+      padding: 14px;
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .key-btn:active {
+      background: #e2e8f0;
+    }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      bottom: 20px;
+      left: 16px;
+      right: 16px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: center;
+      z-index: 60;
+      display: none;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 12px;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 860px) {
+      .lab-layout {
+        grid-template-columns: 1fr;
+        padding: 10px;
+      }
+      .lab-panel {
+        position: static;
+        order: 2;
+      }
+      .phone-stage {
+        order: 1;
+      }
+      .phone-frame {
+        width: 100%;
+        max-width: 390px;
+        height: 760px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="lab-layout">
+    <!-- Left: Facilitator / Test Controller -->
+    <aside class="lab-panel" aria-label="Bảng điều phối kiểm thử">
+      <div class="lab-badge">Option A · Không AI · Don't Act</div>
+      <h1>Sổ ghi nợ tự tay</h1>
+      <p class="lab-subtitle">
+        Prototype kiểm thử điểm tương tác tại <strong>T1 (15:00 hôm nay)</strong> và luồng tự ghi ở <strong>T0 (12:40 hôm qua)</strong>.
+      </p>
+
+      <div class="lab-section">
+        <h2>1. Chọn mốc thời gian test</h2>
+        <div class="scenario-btn-group">
+          <button type="button" class="scenario-btn" id="btn-mode-t0" onclick="jumpToT0()">
+            <strong>Mốc T0 · 12:40 hôm qua (Vừa ăn trưa)</strong>
+            <span>Thử cảm giác phải tự nhớ ghi khoản nợ 200k cho Lan Nguyễn &amp; đặt giờ nhắc.</span>
+          </button>
+          <button type="button" class="scenario-btn active" id="btn-mode-t1" onclick="jumpToT1()">
+            <strong>Mốc T1 · 15:00 hôm nay (Điểm test chính)</strong>
+            <span>Đến giờ nhắc: mở lệnh chuyển 200k điền sẵn cho Lan Nguyễn → Duyệt / Sửa / Bỏ qua.</span>
+          </button>
+        </div>
+        <div class="lab-actions-row">
+          <button type="button" class="btn-lab-secondary" onclick="triggerPushDemo()">Hiện lại thông báo 15:00</button>
+          <button type="button" class="btn-lab-secondary" onclick="resetDemo()">Đặt lại dữ liệu</button>
+        </div>
+      </div>
+
+      <div class="lab-section">
+        <h2>2. Dữ liệu tình huống (Data Fixture)</h2>
+        <div class="fixture-box">
+          <p><strong>Tình huống:</strong> Lan Nguyễn (đồng nghiệp) trả hộ bữa trưa hôm qua 800k / 4 người. Hôm nay bạn đang bận.</p>
+          <p><strong>Tin nhắn nhóm lúc 12:40 hôm qua:</strong> <em>"mỗi người 200k"</em> (Ví <strong>không</strong> đọc tin nhắn này).</p>
+          <p><strong>Danh bạ có 3 người tên Lan:</strong> Lan Nguyễn (đồng nghiệp, từng chuyển 150k), Lan Phạm (bạn ĐH), Lan Trần (hàng xóm).</p>
+          <p><strong>Mục tiêu (Outcome):</strong> Trả đúng <strong>Lan Nguyễn 200k</strong>, lời nhắn <code>tiền cơm</code>, trước khi Lan phải nhắc.</p>
+        </div>
+      </div>
+
+      <div class="lab-section">
+        <h2>3. Nhật ký thao tác phiên test</h2>
+        <div class="action-log" id="action-log"></div>
+      </div>
+    </aside>
+
+    <!-- Right: Mobile Wallet Prototype -->
+    <main class="phone-stage">
+      <div class="phone-frame" id="phone-frame">
+        <!-- Status Bar -->
+        <div class="status-bar">
+          <span id="clock-display">15:00</span>
+          <span class="status-pill t1" id="timeline-pill">T1 · Hôm nay</span>
+        </div>
+
+        <!-- Simulated Push Notification -->
+        <div class="push-banner" id="push-banner" onclick="openDueReminder()">
+          <div class="push-banner-top">
+            <span>🔔 Sổ ghi nợ · Nhắc đúng giờ bạn đặt</span>
+            <span>Bây giờ</span>
+          </div>
+          <div class="push-banner-title">Nhắc trả 200.000 đ cho Lan Nguyễn</div>
+          <div class="push-banner-body">Ghi chú bạn nhập (12:40 hôm qua): "Lan trả hộ bữa trưa 800k / 4 người" · Chạm để mở lệnh chuyển</div>
+        </div>
+
+        <!-- Screen Container -->
+        <div class="app-content" id="app-content"></div>
+
+        <!-- Bottom Sheet (Contacts / Snooze / Confirm Delete) -->
+        <div class="sheet-backdrop" id="sheet-backdrop" onclick="closeSheetOnBackdrop(event)">
+          <div class="sheet-body" id="sheet-body"></div>
+        </div>
+
+        <!-- Toast -->
+        <div class="toast" id="toast"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // ====== FIXED DATA FIXTURE ======
+    const CONTACTS = [
+      {
+        id: 'lan-nguyen',
+        name: 'Lan Nguyễn',
+        initials: 'LN',
+        tag: 'Đồng nghiệp · Nhóm Ăn trưa VP',
+        bank: 'Vietcombank',
+        last4: '4821',
+        historyNote: 'Từng chuyển 150.000 đ (12 ngày trước)'
+      },
+      {
+        id: 'lan-pham',
+        name: 'Lan Phạm',
+        initials: 'LP',
+        tag: 'Bạn đại học',
+        bank: 'Techcombank',
+        last4: '9034',
+        historyNote: 'Từng chuyển 320.000 đ (tháng trước)'
+      },
+      {
+        id: 'lan-tran',
+        name: 'Lan Trần',
+        initials: 'LT',
+        tag: 'Hàng xóm',
+        bank: 'MB Bank',
+        last4: '1156',
+        historyNote: 'Chưa từng chuyển khoản'
+      },
+      {
+        id: 'minh-hoang',
+        name: 'Minh Hoàng',
+        initials: 'MH',
+        tag: 'Đồng nghiệp',
+        bank: 'ACB',
+        last4: '7740',
+        historyNote: 'Từng chuyển 95.000 đ (tuần trước)'
+      }
+    ];
+
+    const REMINDER_PRESETS = [
+      '15:00 hôm nay',
+      '17:00 hôm nay',
+      '20:00 hôm nay',
+      '09:00 ngày mai'
+    ];
+
+    // ====== APP STATE ======
+    let state = {};
+
+    function createInitialState(mode = 'T1') {
+      const baseDebts = mode === 'T1'
+        ? [
+            {
+              id: 'debt-1',
+              contactId: 'lan-nguyen',
+              amount: 200000,
+              message: 'tiền cơm',
+              note: 'Lan trả hộ bữa trưa 800k cho 4 người',
+              createdAt: '12:40 hôm qua (T0)',
+              remindAt: '15:00 hôm nay',
+              status: 'due' // 'scheduled' | 'due' | 'paid'
+            },
+            {
+              id: 'debt-2',
+              contactId: 'minh-hoang',
+              amount: 45000,
+              message: 'cà phê sáng',
+              note: 'Minh mua hộ ly bạc xỉu',
+              createdAt: '08:30 hôm qua',
+              remindAt: '18:00 hôm nay',
+              status: 'scheduled'
+            }
+          ]
+        : [
+            {
+              id: 'debt-2',
+              contactId: 'minh-hoang',
+              amount: 45000,
+              message: 'cà phê sáng',
+              note: 'Minh mua hộ ly bạc xỉu',
+              createdAt: '08:30 hôm nay',
+              remindAt: '18:00 ngày mai',
+              status: 'scheduled'
+            }
+          ];
+
+      return {
+        timeline: mode, // 'T0' | 'T1'
+        screen: mode === 'T1' ? 'transfer_prefill' : 'home',
+        balance: 3450000,
+        hideBalance: false,
+        debts: baseDebts,
+        activeDebtId: mode === 'T1' ? 'debt-1' : null,
+        t0CreatedDebtId: null,
+        editingDebtId: null,
+        form: {
+          contactId: 'lan-nguyen',
+          amount: '',
+          message: '',
+          note: '',
+          remindAt: '15:00 hôm nay'
+        },
+        manual: {
+          contactId: '',
+          amount: '',
+          message: ''
+        },
+        pinContext: null, // { type: 'debt' | 'manual', debtId, contactId, amount, message }
+        pinValue: '',
+        lastReceipt: null,
+        transactions: [
+          { id: 'tx-old-1', contactId: 'lan-nguyen', amount: 150000, message: 'trà sữa nhóm', time: '12 ngày trước' },
+          { id: 'tx-old-2', contactId: 'lan-pham', amount: 320000, message: 'chia tiền lẩu', time: 'Tháng trước' }
+        ],
+        logs: []
+      };
+    }
+
+    function formatVND(num) {
+      return Number(num || 0).toLocaleString('vi-VN') + ' đ';
+    }
+
+    function getContact(id) {
+      return CONTACTS.find(c => c.id === id) || null;
+    }
+
+    function addLog(text) {
+      const now = new Date();
+      const ts = now.toTimeString().slice(0, 8);
+      state.logs.unshift(`[${ts}] ${text}`);
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const el = document.getElementById('action-log');
+      if (!state.logs.length) {
+        el.innerHTML = '<div class="action-log-item">Chưa có thao tác nào.</div>';
+        return;
+      }
+      el.innerHTML = state.logs.map(item => `<div class="action-log-item">${escapeHtml(item)}</div>`).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // ====== TIMELINE & MODE CONTROLS ======
+    function jumpToT0() {
+      state = createInitialState('T0');
+      updateTimelineUI();
+      addLog('Chuyển sang mốc T0 (12:40 hôm qua): người dùng tự ghi nợ.');
+      render();
+    }
+
+    function jumpToT1() {
+      state = createInitialState('T1');
+      updateTimelineUI();
+      addLog('Chuyển sang mốc T1 (15:00 hôm nay): mở sẵn lệnh chuyển 200k cho Lan Nguyễn.');
+      render();
+      triggerPushDemo();
+    }
+
+    function resetDemo() {
+      const currentMode = state.timeline || 'T1';
+      state = createInitialState(currentMode);
+      updateTimelineUI();
+      addLog(`Đặt lại dữ liệu ở mốc ${currentMode}.`);
+      render();
+    }
+
+    function updateTimelineUI() {
+      const isT1 = state.timeline === 'T1';
+      document.getElementById('clock-display').textContent = isT1 ? '15:00' : '12:40';
+      const pill = document.getElementById('timeline-pill');
+      pill.textContent = isT1 ? 'T1 · Hôm nay' : 'T0 · Hôm qua';
+      pill.className = isT1 ? 'status-pill t1' : 'status-pill';
+
+      document.getElementById('btn-mode-t0').classList.toggle('active', !isT1);
+      document.getElementById('btn-mode-t1').classList.toggle('active', isT1);
+    }
+
+    function triggerPushDemo() {
+      const dueDebt = state.debts.find(d => d.status === 'due');
+      if (!dueDebt) {
+        showToast('Hiện chưa có khoản nợ nào đến giờ nhắc.');
+        return;
+      }
+      const banner = document.getElementById('push-banner');
+      const contact = getContact(dueDebt.contactId);
+      banner.querySelector('.push-banner-title').textContent =
+        `Nhắc trả ${formatVND(dueDebt.amount)} cho ${contact.name}`;
+      banner.querySelector('.push-banner-body').textContent =
+        `Ghi chú bạn nhập (${dueDebt.createdAt}): "${dueDebt.note || dueDebt.message}" · Chạm để mở`;
+      banner.classList.add('show');
+      clearTimeout(triggerPushDemo._timer);
+      triggerPushDemo._timer = setTimeout(() => banner.classList.remove('show'), 5000);
+    }
+
+    function openDueReminder() {
+      document.getElementById('push-banner').classList.remove('show');
+      const dueDebt = state.debts.find(d => d.status === 'due');
+      if (dueDebt) {
+        state.activeDebtId = dueDebt.id;
+        state.screen = 'transfer_prefill';
+        addLog('Chạm thông báo nhắc nợ 15:00 → mở lệnh chuyển điền sẵn.');
+        render();
+      }
+    }
+
+    // ====== NAVIGATION ======
+    function goHome() {
+      state.screen = 'home';
+      render();
+    }
+
+    function openCreateDebt() {
+      state.editingDebtId = null;
+      state.form = {
+        contactId: '',
+        amount: '',
+        message: '',
+        note: '',
+        remindAt: state.timeline === 'T0' ? '15:00 hôm nay' : '17:00 hôm nay'
+      };
+      state.screen = 'debt_form';
+      addLog('Mở form Sổ ghi nợ tự tay (tạo mới).');
+      render();
+    }
+
+    function openEditDebt(debtId) {
+      const debt = state.debts.find(d => d.id === debtId);
+      if (!debt) return;
+      state.editingDebtId = debtId;
+      state.form = {
+        contactId: debt.contactId,
+        amount: String(debt.amount),
+        message: debt.message,
+        note: debt.note,
+        remindAt: debt.remindAt
+      };
+      state.screen = 'debt_form';
+      addLog(`Mở sửa khoản nợ (${getContact(debt.contactId).name} - ${formatVND(debt.amount)}).`);
+      render();
+    }
+
+    function openPrefillTransfer(debtId) {
+      state.activeDebtId = debtId;
+      state.screen = 'transfer_prefill';
+      const debt = state.debts.find(d => d.id === debtId);
+      if (debt) {
+        addLog(`Mở lệnh chuyển điền sẵn cho ${getContact(debt.contactId).name} (${formatVND(debt.amount)}).`);
+      }
+      render();
+    }
+
+    function openManualTransfer(prefillContactId = '') {
+      state.manual = {
+        contactId: prefillContactId,
+        amount: '',
+        message: ''
+      };
+      state.screen = 'manual_transfer';
+      addLog('Mở luồng Fallback: Chuyển thủ công như bình thường.');
+      render();
+    }
+
+    function openHistory() {
+      state.screen = 'history';
+      addLog('Xem lịch sử giao dịch.');
+      render();
+    }
+
+    // ====== SHEETS (CONTACT PICKER, SNOOZE, DELETE) ======
+    function closeSheet() {
+      document.getElementById('sheet-backdrop').classList.remove('show');
+    }
+
+    function closeSheetOnBackdrop(e) {
+      if (e.target.id === 'sheet-backdrop') closeSheet();
+    }
+
+    function openContactPicker(target) {
+      // target: 'debt_form' | 'manual_transfer' | 'inline_prefill'
+      const currentId = target === 'debt_form'
+        ? state.form.contactId
+        : target === 'manual_transfer'
+          ? state.manual.contactId
+          : (state.debts.find(d => d.id === state.activeDebtId)?.contactId || '');
+
+      const sheet = document.getElementById('sheet-body');
+      sheet.innerHTML = `
+        <div class="sheet-header">
+          <h3>Chọn người nhận từ danh bạ</h3>
+          <button type="button" class="icon-btn" onclick="closeSheet()">✕</button>
+        </div>
+        <div class="expectation-note" style="margin-top:0;">
+          Danh bạ có <strong>3 người tên Lan</strong>. Bạn tự chọn đúng người để tránh chuyển nhầm.
+        </div>
+        ${CONTACTS.map(c => `
+          <button type="button" class="contact-option ${c.id === currentId ? 'selected' : ''}" onclick="selectContact('${target}', '${c.id}')">
+            <div class="debt-person">
+              <div class="avatar">${c.initials}</div>
+              <div>
+                <div class="debt-name">${escapeHtml(c.name)}</div>
+                <div class="debt-sub">${escapeHtml(c.tag)} · ${c.bank} •••• ${c.last4}</div>
+                <div class="debt-sub">${escapeHtml(c.historyNote)}</div>
+              </div>
+            </div>
+            <span>${c.id === currentId ? '✓' : 'Chọn'}</span>
+          </button>
+        `).join('')}
+      `;
+      document.getElementById('sheet-backdrop').classList.add('show');
+    }
+
+    function selectContact(target, contactId) {
+      const contact = getContact(contactId);
+      if (target === 'debt_form') {
+        state.form.contactId = contactId;
+      } else if (target === 'manual_transfer') {
+        state.manual.contactId = contactId;
+      } else if (target === 'inline_prefill') {
+        const debt = state.debts.find(d => d.id === state.activeDebtId);
+        if (debt) {
+          debt.contactId = contactId;
+          addLog(`Đổi người nhận trong lệnh điền sẵn thành ${contact.name} (•••• ${contact.last4}).`);
+          showToast(`Đã đổi người nhận sang ${contact.name}`);
+        }
+      }
+      closeSheet();
+      render();
+    }
+
+    function openSnoozeSheet(debtId) {
+      const debt = state.debts.find(d => d.id === debtId);
+      if (!debt) return;
+      const sheet = document.getElementById('sheet-body');
+      const options = ['15:30 hôm nay (+30 phút)', '17:00 hôm nay', '20:00 hôm nay', '09:00 ngày mai'];
+      sheet.innerHTML = `
+        <div class="sheet-header">
+          <h3>Dời giờ nhắc khoản nợ</h3>
+          <button type="button" class="icon-btn" onclick="closeSheet()">✕</button>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:0;">
+          Khoản <strong>${formatVND(debt.amount)}</strong> cho <strong>${escapeHtml(getContact(debt.contactId).name)}</strong> sẽ được giữ nguyên trong sổ để bạn trả sau.
+        </p>
+        ${options.map(opt => `
+          <button type="button" class="contact-option" onclick="applySnooze('${debt.id}', '${opt}')">
+            <span style="font-weight:600; font-size:14px;">⏰ ${opt}</span>
+            <span>Chọn</span>
+          </button>
+        `).join('')}
+      `;
+      document.getElementById('sheet-backdrop').classList.add('show');
+    }
+
+    function applySnooze(debtId, newTime) {
+      const debt = state.debts.find(d => d.id === debtId);
+      if (!debt) return;
+      debt.remindAt = newTime;
+      debt.status = 'scheduled';
+      closeSheet();
+      addLog(`Dời giờ nhắc khoản ${formatVND(debt.amount)} (${getContact(debt.contactId).name}) sang "${newTime}".`);
+      showToast(`Đã dời giờ nhắc sang ${newTime}`);
+      state.screen = 'home';
+      render();
+    }
+
+    function openDeleteConfirm(debtId) {
+      const debt = state.debts.find(d => d.id === debtId);
+      if (!debt) return;
+      const contact = getContact(debt.contactId);
+      const sheet = document.getElementById('sheet-body');
+      sheet.innerHTML = `
+        <div class="sheet-header">
+          <h3>Xoá khoản nợ này?</h3>
+          <button type="button" class="icon-btn" onclick="closeSheet()">✕</button>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.45;">
+          Bạn sắp xoá ghi chú trả <strong>${formatVND(debt.amount)}</strong> cho <strong>${escapeHtml(contact.name)}</strong>. Hệ thống sẽ không nhắc khoản này nữa.
+        </p>
+        <div class="btn-row" style="margin-top:14px;">
+          <button type="button" class="btn btn-secondary" onclick="closeSheet()">Giữ lại</button>
+          <button type="button" class="btn btn-danger-outline" onclick="confirmDeleteDebt('${debt.id}')">Xoá hẳn</button>
+        </div>
+      `;
+      document.getElementById('sheet-backdrop').classList.add('show');
+    }
+
+    function confirmDeleteDebt(debtId) {
+      const debt = state.debts.find(d => d.id === debtId);
+      if (debt) {
+        addLog(`Đã xoá khoản nợ ${formatVND(debt.amount)} cho ${getContact(debt.contactId).name}.`);
+      }
+      state.debts = state.debts.filter(d => d.id !== debtId);
+      if (state.activeDebtId === debtId) state.activeDebtId = null;
+      closeSheet();
+      showToast('Đã xoá khoản nợ khỏi sổ');
+      state.screen = 'home';
+      render();
+    }
+
+    // ====== FORM HANDLERS ======
+    function syncFormFields() {
+      const amountEl = document.getElementById('input-amount');
+      const msgEl = document.getElementById('input-message');
+      const noteEl = document.getElementById('input-note');
+      const remindEl = document.getElementById('input-remind');
+      if (amountEl) state.form.amount = amountEl.value;
+      if (msgEl) state.form.message = msgEl.value;
+      if (noteEl) state.form.note = noteEl.value;
+      if (remindEl) state.form.remindAt = remindEl.value;
+    }
+
+    function setPresetAmount(val) {
+      syncFormFields();
+      state.form.amount = String(val);
+      const amountEl = document.getElementById('input-amount');
+      if (amountEl) amountEl.value = String(val);
+    }
+
+    function setPresetRemind(val) {
+      syncFormFields();
+      state.form.remindAt = val;
+      render();
+    }
+
+    function saveDebtForm(e) {
+      e.preventDefault();
+      syncFormFields();
+      const amountNum = Number(String(state.form.amount).replace(/[^0-9]/g, ''));
+      if (!state.form.contactId) {
+        showToast('Vui lòng chọn người nhận trong danh bạ');
+        return;
+      }
+      if (!amountNum || amountNum <= 0) {
+        showToast('Vui lòng nhập số tiền hợp lệ');
+        return;
+      }
+      const contact = getContact(state.form.contactId);
+      const cleanMessage = state.form.message.trim() || 'trả tiền';
+      const cleanNote = state.form.note.trim();
+
+      if (state.editingDebtId) {
+        const debt = state.debts.find(d => d.id === state.editingDebtId);
+        if (debt) {
+          debt.contactId = state.form.contactId;
+          debt.amount = amountNum;
+          debt.message = cleanMessage;
+          debt.note = cleanNote;
+          debt.remindAt = state.form.remindAt;
+          addLog(`Lưu sửa khoản nợ: ${contact.name} · ${formatVND(amountNum)} · "${cleanMessage}" · nhắc ${debt.remindAt}.`);
+          showToast('Đã cập nhật khoản nợ');
+          state.activeDebtId = debt.id;
+          state.screen = debt.status === 'due' ? 'transfer_prefill' : 'home';
+        }
+      } else {
+        const newId = 'debt-' + Date.now();
+        state.debts.unshift({
+          id: newId,
+          contactId: state.form.contactId,
+          amount: amountNum,
+          message: cleanMessage,
+          note: cleanNote,
+          createdAt: state.timeline === 'T0' ? '12:40 hôm qua (T0)' : '15:00 hôm nay (T1)',
+          remindAt: state.form.remindAt,
+          status: 'scheduled'
+        });
+        addLog(`Tự ghi khoản nợ mới: ${contact.name} · ${formatVND(amountNum)} · nhắc "${state.form.remindAt}".`);
+        showToast('Đã lưu vào sổ ghi nợ & đặt giờ nhắc');
+        state.activeDebtId = newId;
+        if (state.timeline === 'T0') {
+          state.t0CreatedDebtId = newId;
+        }
+        state.screen = 'home';
+      }
+      render();
+    }
+
+    function simulateArriveAtT1FromT0() {
+      const targetDebt =
+        state.debts.find(d => d.id === state.t0CreatedDebtId && d.status !== 'paid') ||
+        state.debts.find(d => d.remindAt === '15:00 hôm nay' && d.status !== 'paid') ||
+        state.debts.find(d => d.status !== 'paid');
+      if (!targetDebt) return;
+      state.timeline = 'T1';
+      targetDebt.status = 'due';
+      state.activeDebtId = targetDebt.id;
+      updateTimelineUI();
+      addLog(`Giả lập đến giờ nhắc (${targetDebt.remindAt} · T1): chuông nhắc nợ kêu.`);
+      state.screen = 'transfer_prefill';
+      render();
+      triggerPushDemo();
+    }
+
+    // ====== INLINE EDIT ON PREFILL ======
+    function openInlineAmountEdit() {
+      const debt = state.debts.find(d => d.id === state.activeDebtId);
+      if (!debt) return;
+      const sheet = document.getElementById('sheet-body');
+      sheet.innerHTML = `
+        <div class="sheet-header">
+          <h3>Sửa số tiền &amp; lời nhắn</h3>
+          <button type="button" class="icon-btn" onclick="closeSheet()">✕</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Số tiền (VNĐ)</label>
+          <input type="number" id="inline-amount" class="form-control" value="${debt.amount}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Lời nhắn chuyển khoản</label>
+          <input type="text" id="inline-msg" class="form-control" value="${escapeHtml(debt.message)}" />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="closeSheet()">Huỷ</button>
+          <button type="button" class="btn btn-primary" onclick="saveInlineEdit()">Áp dụng</button>
+        </div>
+      `;
+      document.getElementById('sheet-backdrop').classList.add('show');
+    }
+
+    function saveInlineEdit() {
+      const debt = state.debts.find(d => d.id === state.activeDebtId);
+      if (!debt) return;
+      const amt = Number(document.getElementById('inline-amount').value);
+      const msg = document.getElementById('inline-msg').value.trim();
+      if (!amt || amt <= 0) {
+        showToast('Số tiền phải lớn hơn 0');
+        return;
+      }
+      debt.amount = amt;
+      debt.message = msg || 'trả tiền';
+      closeSheet();
+      addLog(`Sửa nhanh lệnh chuyển: ${formatVND(debt.amount)}, lời nhắn "${debt.message}".`);
+      showToast('Đã cập nhật lệnh chuyển');
+      render();
+    }
+
+    // ====== MANUAL TRANSFER ======
+    function syncManualFields() {
+      const a = document.getElementById('manual-amount');
+      const m = document.getElementById('manual-msg');
+      if (a) state.manual.amount = a.value;
+      if (m) state.manual.message = m.value;
+    }
+
+    function submitManualTransfer(e) {
+      e.preventDefault();
+      syncManualFields();
+      const amt = Number(String(state.manual.amount).replace(/[^0-9]/g, ''));
+      if (!state.manual.contactId) {
+        showToast('Vui lòng chọn người nhận');
+        return;
+      }
+      if (!amt || amt <= 0) {
+        showToast('Vui lòng nhập số tiền hợp lệ');
+        return;
+      }
+      if (amt > state.balance) {
+        showToast('Số dư ví không đủ');
+        return;
+      }
+      state.pinContext = {
+        type: 'manual',
+        debtId: null,
+        contactId: state.manual.contactId,
+        amount: amt,
+        message: state.manual.message.trim() || 'chuyển tiền'
+      };
+      state.pinValue = '';
+      state.screen = 'pin';
+      addLog(`Chuyển thủ công → sang bước nhập PIN (${getContact(state.manual.contactId).name}, ${formatVND(amt)}).`);
+      render();
+    }
+
+    // ====== PIN FLOW (DON'T ACT) ======
+    function startPinForDebt(debtId) {
+      const debt = state.debts.find(d => d.id === debtId);
+      if (!debt) return;
+      if (debt.amount > state.balance) {
+        showToast('Số dư ví không đủ');
+        return;
+      }
+      state.pinContext = {
+        type: 'debt',
+        debtId: debt.id,
+        contactId: debt.contactId,
+        amount: debt.amount,
+        message: debt.message
+      };
+      state.pinValue = '';
+      state.screen = 'pin';
+      addLog(`Bấm "Trả ngay" → mở màn hình nhập PIN (${formatVND(debt.amount)} cho ${getContact(debt.contactId).name}).`);
+      render();
+    }
+
+    function pressPinKey(digit) {
+      if (state.pinValue.length >= 6) return;
+      state.pinValue += digit;
+      if (state.pinValue.length === 6) {
+        setTimeout(completePinTransfer, 180);
+      }
+      render();
+    }
+
+    function backspacePin() {
+      state.pinValue = state.pinValue.slice(0, -1);
+      render();
+    }
+
+    function cancelPin() {
+      const ctx = state.pinContext;
+      addLog(`Huỷ giao dịch tại bước nhập PIN (${ctx ? formatVND(ctx.amount) : ''}). Chưa trừ tiền.`);
+      showToast('Đã huỷ giao dịch — chưa trừ tiền');
+      if (ctx && ctx.type === 'debt') {
+        state.screen = 'transfer_prefill';
+      } else {
+        state.screen = 'manual_transfer';
+      }
+      state.pinValue = '';
+      render();
+    }
+
+    function completePinTransfer() {
+      const ctx = state.pinContext;
+      if (!ctx) return;
+      state.balance -= ctx.amount;
+      if (ctx.type === 'debt' && ctx.debtId) {
+        const debt = state.debts.find(d => d.id === ctx.debtId);
+        if (debt) debt.status = 'paid';
+      }
+      const contact = getContact(ctx.contactId);
+      const timeLabel = state.timeline === 'T1' ? '15:00 hôm nay' : '12:40 hôm qua';
+      const receipt = {
+        id: 'GD' + Math.floor(100000 + Math.random() * 899999),
+        contactId: ctx.contactId,
+        amount: ctx.amount,
+        message: ctx.message,
+        time: timeLabel
+      };
+      state.transactions.unshift(receipt);
+      state.lastReceipt = receipt;
+      state.screen = 'success';
+      addLog(`HOÀN TẤT: Chuyển thành công ${formatVND(ctx.amount)} cho ${contact.name} ("${ctx.message}").`);
+      render();
+    }
+
+    // ====== RENDER SCREENS ======
+    function render() {
+      const container = document.getElementById('app-content');
+      if (state.screen === 'home') {
+        container.innerHTML = renderHome();
+      } else if (state.screen === 'debt_form') {
+        container.innerHTML = renderDebtForm();
+      } else if (state.screen === 'transfer_prefill') {
+        container.innerHTML = renderTransferPrefill();
+      } else if (state.screen === 'pin') {
+        container.innerHTML = renderPinScreen();
+      } else if (state.screen === 'success') {
+        container.innerHTML = renderSuccessScreen();
+      } else if (state.screen === 'manual_transfer') {
+        container.innerHTML = renderManualTransfer();
+      } else if (state.screen === 'history') {
+        container.innerHTML = renderHistory();
+      }
+    }
+
+    function renderHome() {
+      const dueDebt = state.debts.find(d => d.status === 'due');
+      const activeDebts = state.debts.filter(d => d.status !== 'paid');
+      const paidDebts = state.debts.filter(d => d.status === 'paid');
+      const hasT0ReadyDebt = state.timeline === 'T0' && Boolean(state.t0CreatedDebtId) && activeDebts.some(d => d.id === state.t0CreatedDebtId);
+
+      return `
+        <div class="app-topbar">
+          <div class="app-topbar-left">
+            <h2 class="page-title">Ví Sổ Tay</h2>
+          </div>
+          <span class="tag-no-ai">Không AI</span>
+        </div>
+
+        <div class="wallet-card">
+          <div class="wallet-label">
+            <span>Số dư khả dụng</span>
+            <button type="button" class="link-btn" style="color:#ccfbf1;" onclick="state.hideBalance=!state.hideBalance;render()">
+              ${state.hideBalance ? 'Hiện' : 'Ẩn'}
+            </button>
+          </div>
+          <div class="wallet-balance">${state.hideBalance ? '••••••••' : formatVND(state.balance)}</div>
+          <div class="quick-grid">
+            <button type="button" class="quick-btn" onclick="openCreateDebt()">
+              <span>📝</span>
+              <span>Ghi khoản nợ</span>
+            </button>
+            <button type="button" class="quick-btn" onclick="openManualTransfer()">
+              <span>💸</span>
+              <span>Chuyển thủ công</span>
+            </button>
+            <button type="button" class="quick-btn" onclick="openHistory()">
+              <span>🕘</span>
+              <span>Lịch sử</span>
+            </button>
+          </div>
+        </div>
+
+        ${dueDebt ? (() => {
+          const c = getContact(dueDebt.contactId);
+          return `
+            <div class="reminder-hero">
+              <div class="reminder-hero-badge">⏰ ĐẾN GIỜ NHẮC BẠN ĐẶT (${escapeHtml(dueDebt.remindAt)})</div>
+              <div class="reminder-hero-title">Trả ${formatVND(dueDebt.amount)} cho ${escapeHtml(c.name)}</div>
+              <div class="reminder-hero-meta">
+                Ghi chú của bạn (${escapeHtml(dueDebt.createdAt)}): "${escapeHtml(dueDebt.note || dueDebt.message)}"
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" onclick="openPrefillTransfer('${dueDebt.id}')">Mở lệnh điền sẵn</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openSnoozeSheet('${dueDebt.id}')">Nhắc sau</button>
+              </div>
+            </div>
+          `;
+        })() : ''}
+
+        ${hasT0ReadyDebt ? (() => {
+          const t0Debt = activeDebts.find(d => d.id === state.t0CreatedDebtId);
+          return `
+            <div class="card" style="background:var(--primary-tint); border-color:#99f6e4;">
+              <div style="font-size:12.5px; color:var(--primary); font-weight:700; margin-bottom:6px;">
+                ✓ Bạn đã tự ghi khoản nợ lúc T0
+              </div>
+              <p style="font-size:12px; color:var(--text-muted); margin:0 0 10px; line-height:1.4;">
+                Muốn kiểm tra điều gì xảy ra khi tới giờ nhắc <strong>${escapeHtml(t0Debt.remindAt)}</strong>?
+              </p>
+              <button type="button" class="btn btn-primary btn-sm btn-block" onclick="simulateArriveAtT1FromT0()">
+                Giả lập đến giờ nhắc (${escapeHtml(t0Debt.remindAt)}) →
+              </button>
+            </div>
+          `;
+        })() : ''}
+
+        <div class="section-header">
+          <h3>Sổ ghi nợ tự tay (${activeDebts.length})</h3>
+          <button type="button" class="link-btn" onclick="openCreateDebt()">+ Thêm ghi chú</button>
+        </div>
+
+        ${activeDebts.length === 0 ? `
+          <div class="card" style="text-align:center; padding:20px 14px;">
+            <div style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">
+              Sổ ghi nợ đang trống. Ví không tự quét tin nhắn nhóm — bạn cần tự ghi nếu có người trả hộ.
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openCreateDebt()">+ Tự ghi khoản nợ</button>
+          </div>
+        ` : activeDebts.map(d => renderDebtCard(d)).join('')}
+
+        ${paidDebts.length ? `
+          <div class="section-header">
+            <h3>Đã trả (${paidDebts.length})</h3>
+          </div>
+          ${paidDebts.map(d => renderDebtCard(d)).join('')}
+        ` : ''}
+
+        <div class="expectation-note">
+          <strong>Nguyên tắc:</strong> Ví chỉ nhắc đúng những gì bạn ghi, không tự đoán. Bạn luôn kiểm tra và nhập PIN trước khi chuyển tiền.
+        </div>
+      `;
+    }
+
+    function renderDebtCard(d) {
+      const c = getContact(d.contactId);
+      const isDue = d.status === 'due';
+      const isPaid = d.status === 'paid';
+      const statusBadge = isPaid
+        ? '<span class="pill pill-paid">✓ Đã trả</span>'
+        : isDue
+          ? `<span class="pill pill-due">⏰ Đến giờ: ${escapeHtml(d.remindAt)}</span>`
+          : `<span class="pill pill-scheduled">🗓 Nhắc lúc: ${escapeHtml(d.remindAt)}</span>`;
+
+      return `
+        <div class="debt-item ${isDue ? 'due' : ''} ${isPaid ? 'paid' : ''}">
+          <div class="debt-top">
+            <div class="debt-person">
+              <div class="avatar">${c.initials}</div>
+              <div>
+                <div class="debt-name">${escapeHtml(c.name)}</div>
+                <div class="debt-sub">${c.bank} •••• ${c.last4} · Ghi ${escapeHtml(d.createdAt)}</div>
+              </div>
+            </div>
+            <div class="debt-amount">${formatVND(d.amount)}</div>
+          </div>
+          <div class="debt-note">
+            <div><strong>Ghi chú:</strong> ${escapeHtml(d.note || '(không có)')}</div>
+            <div><strong>Lời nhắn CK:</strong> "${escapeHtml(d.message)}"</div>
+          </div>
+          <div class="debt-footer">
+            ${statusBadge}
+            ${!isPaid ? `
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openEditDebt('${d.id}')">Sửa</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openPrefillTransfer('${d.id}')">Trả ngay</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDebtForm() {
+      const selectedContact = getContact(state.form.contactId);
+      const isEditing = Boolean(state.editingDebtId);
+
+      return `
+        <div class="app-topbar">
+          <div class="app-topbar-left">
+            <button type="button" class="icon-btn" onclick="goHome()">←</button>
+            <h2 class="page-title">${isEditing ? 'Sửa khoản nợ' : 'Ghi khoản nợ mới'}</h2>
+          </div>
+          <span class="tag-no-ai">Tự nhập</span>
+        </div>
+
+        <form onsubmit="saveDebtForm(event)">
+          <div class="card">
+            <div class="form-group">
+              <label class="form-label">Người bạn cần trả lại tiền</label>
+              <button type="button" class="contact-picker-trigger" onclick="openContactPicker('debt_form')">
+                ${selectedContact ? `
+                  <div>
+                    <div style="font-weight:700; font-size:14px;">${escapeHtml(selectedContact.name)}</div>
+                    <div style="font-size:12px; color:var(--text-soft);">${escapeHtml(selectedContact.tag)} · ${selectedContact.bank} •••• ${selectedContact.last4}</div>
+                  </div>
+                ` : '<span style="color:var(--text-soft); font-size:14px;">Chọn người từ danh bạ (có 3 người tên Lan)...</span>'}
+                <span style="color:var(--primary); font-weight:700; font-size:12px;">Chọn</span>
+              </button>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="input-amount">Số tiền (VNĐ)</label>
+              <input type="number" id="input-amount" class="form-control" placeholder="Ví dụ: 200000" value="${escapeHtml(state.form.amount)}" />
+              <div class="chips-row">
+                <button type="button" class="chip" onclick="setPresetAmount(100000)">100.000 đ</button>
+                <button type="button" class="chip" onclick="setPresetAmount(200000)">200.000 đ</button>
+                <button type="button" class="chip" onclick="setPresetAmount(500000)">500.000 đ</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="input-message">Lời nhắn khi chuyển khoản</label>
+              <input type="text" id="input-message" class="form-control" placeholder="Ví dụ: tiền cơm" value="${escapeHtml(state.form.message)}" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="input-note">Ghi chú cá nhân (để bạn tự nhớ lý do)</label>
+              <textarea id="input-note" class="form-control" placeholder="Ví dụ: Lan trả hộ bữa trưa 800k cho 4 người">${escapeHtml(state.form.note)}</textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="input-remind">Đặt giờ nhắc</label>
+              <input type="text" id="input-remind" class="form-control" value="${escapeHtml(state.form.remindAt)}" />
+              <div class="chips-row">
+                ${REMINDER_PRESETS.map(p => `
+                  <button type="button" class="chip ${state.form.remindAt === p ? 'selected' : ''}" onclick="setPresetRemind('${p}')">${p}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="expectation-note">
+            "Ví chỉ nhắc đúng những gì bạn ghi, không tự đoán."
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">
+            ${isEditing ? 'Lưu thay đổi' : 'Lưu khoản nợ & Đặt giờ nhắc'}
+          </button>
+
+          ${isEditing ? `
+            <button type="button" class="btn btn-danger-outline btn-block" style="margin-top:8px;" onclick="openDeleteConfirm('${state.editingDebtId}')">
+              Xoá khoản nợ này
+            </button>
+          ` : ''}
+        </form>
+      `;
+    }
+
+    function renderTransferPrefill() {
+      const debt = state.debts.find(d => d.id === state.activeDebtId);
+      if (!debt) {
+        return `
+          <div class="app-topbar">
+            <div class="app-topbar-left">
+              <button type="button" class="icon-btn" onclick="goHome()">←</button>
+              <h2 class="page-title">Lệnh chuyển điền sẵn</h2>
+            </div>
+          </div>
+          <div class="card">Không tìm thấy khoản nợ. <button type="button" class="link-btn" onclick="goHome()">Về trang chủ</button></div>
+        `;
+      }
+      const contact = getContact(debt.contactId);
+
+      return `
+        <div class="app-topbar">
+          <div class="app-topbar-left">
+            <button type="button" class="icon-btn" onclick="goHome()">←</button>
+            <h2 class="page-title">Lệnh chuyển điền sẵn</h2>
+          </div>
+          <span class="tag-no-ai">Từ sổ tự ghi</span>
+        </div>
+
+        <!-- Pillar 3: Evidence -->
+        <div class="evidence-card">
+          <div class="evidence-title">📌 Ghi chú bạn đã tự nhập (Không suy luận)</div>
+          <div class="evidence-quote">"${escapeHtml(debt.note || debt.message)}"</div>
+          <div class="evidence-meta">
+            Thời điểm bạn ghi: <strong>${escapeHtml(debt.createdAt)}</strong><br/>
+            Giờ nhắc bạn tự đặt: <strong>${escapeHtml(debt.remindAt)}</strong>
+          </div>
+        </div>
+
+        <!-- Pre-filled transfer details -->
+        <div class="card">
+          <div class="summary-row">
+            <div>
+              <div class="summary-key">Người nhận</div>
+              <div style="font-size:14px; font-weight:700; margin-top:2px;">${escapeHtml(contact.name)}</div>
+              <div style="font-size:11.5px; color:var(--text-soft);">${escapeHtml(contact.tag)} · ${contact.bank} •••• ${contact.last4}</div>
+            </div>
+            <button type="button" class="link-btn" onclick="openContactPicker('inline_prefill')">Đổi người</button>
+          </div>
+
+          <div class="summary-row">
+            <div>
+              <div class="summary-key">Số tiền</div>
+              <div style="font-size:18px; font-weight:800; color:var(--primary); margin-top:2px;">${formatVND(debt.amount)}</div>
+            </div>
+            <button type="button" class="link-btn" onclick="openInlineAmountEdit()">Sửa</button>
+          </div>
+
+          <div class="summary-row">
+            <div>
+              <div class="summary-key">Lời nhắn chuyển khoản</div>
+              <div style="font-size:14px; font-weight:700; margin-top:2px;">"${escapeHtml(debt.message)}"</div>
+            </div>
+            <button type="button" class="link-btn" onclick="openInlineAmountEdit()">Sửa</button>
+          </div>
+
+          <div class="summary-row">
+            <span class="summary-key">Phí giao dịch</span>
+            <span class="summary-val">0 đ</span>
+          </div>
+        </div>
+
+        <div class="expectation-note" style="margin-top:0;">
+          Ví chỉ nhắc đúng những gì bạn ghi, không tự đoán. Tiền chỉ được chuyển sau khi bạn nhập PIN.
+        </div>
+
+        <!-- Pillar 2 & 4: Role/Agency & Control/Recovery -->
+        <button type="button" class="btn btn-primary btn-block" onclick="startPinForDebt('${debt.id}')">
+          Trả ngay · ${formatVND(debt.amount)} (Nhập PIN)
+        </button>
+
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openEditDebt('${debt.id}')">Sửa chi tiết</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openSnoozeSheet('${debt.id}')">Nhắc sau</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" onclick="openDeleteConfirm('${debt.id}')">Xoá</button>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; gap:8px;">
+          <button type="button" class="link-btn" style="color:var(--text-muted);" onclick="addLog('Bỏ qua lúc này, giữ khoản nợ trong sổ.'); goHome();">
+            ← Huỷ, giữ trong sổ
+          </button>
+          <button type="button" class="link-btn" onclick="openManualTransfer()">
+            Chuyển thủ công →
+          </button>
+        </div>
+      `;
+    }
+
+    function renderPinScreen() {
+      const ctx = state.pinContext;
+      const contact = getContact(ctx.contactId);
+      const dots = Array.from({ length: 6 }, (_, i) =>
+        `<div class="pin-dot ${i < state.pinValue.length ? 'filled' : ''}"></div>`
+      ).join('');
+
+      return `
+        <div class="app-topbar">
+          <div class="app-topbar-left">
+            <button type="button" class="icon-btn" onclick="cancelPin()">✕</button>
+            <h2 class="page-title">Xác nhận mã PIN</h2>
+          </div>
+          <span class="tag-no-ai">Bước bắt buộc</span>
+        </div>
+
+        <div class="card" style="text-align:center;">
+          <div style="font-size:12px; color:var(--text-soft);">Bạn đang chuyển cho ${escapeHtml(contact.name)} (${contact.bank} •••• ${contact.last4})</div>
+          <div style="font-size:22px; font-weight:800; color:var(--primary); margin:6px 0 4px;">${formatVND(ctx.amount)}</div>
+          <div style="font-size:12.5px; color:var(--text-muted);">Lời nhắn: "${escapeHtml(ctx.message)}"</div>
+        </div>
+
+        <div class="pin-box">
+          <div style="font-size:13px; font-weight:700;">Nhập PIN 6 số để hoàn tất</div>
+          <div class="pin-dots">${dots}</div>
+          <div style="font-size:11.5px; color:var(--text-soft);">Thử nghiệm: bấm 6 số bất kỳ (vd: 123456)</div>
+
+          <div class="keypad">
+            ${[1,2,3,4,5,6,7,8,9].map(n => `
+              <button type="button" class="key-btn" onclick="pressPinKey('${n}')">${n}</button>
+            `).join('')}
+            <button type="button" class="key-btn" style="font-size:13px; color:var(--danger);" onclick="cancelPin()">Huỷ</button>
+            <button type="button" class="key-btn" onclick="pressPinKey('0')">0</button>
+            <button type="button" class="key-btn" onclick="backspacePin()">⌫</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSuccessScreen() {
+      const r = state.lastReceipt;
+      const contact = getContact(r.contactId);
+      return `
+        <div style="text-align:center; padding:18px 8px 10px;">
+          <div style="width:60px; height:60px; border-radius:50%; background:var(--success-tint); color:var(--success); display:inline-flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; margin-bottom:10px;">✓</div>
+          <h2 style="margin:0 0 4px; font-size:18px;">Chuyển tiền thành công</h2>
+          <div style="font-size:24px; font-weight:800; color:var(--primary); margin-bottom:6px;">${formatVND(r.amount)}</div>
+          <div style="font-size:13px; color:var(--text-muted);">Đã gửi tới <strong>${escapeHtml(contact.name)}</strong> trước khi phải nhắc</div>
+        </div>
+
+        <div class="card">
+          <div class="summary-row">
+            <span class="summary-key">Người nhận</span>
+            <span class="summary-val">${escapeHtml(contact.name)} (•••• ${contact.last4})</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-key">Lời nhắn</span>
+            <span class="summary-val">"${escapeHtml(r.message)}"</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-key">Thời gian</span>
+            <span class="summary-val">${escapeHtml(r.time)}</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-key">Mã giao dịch</span>
+            <span class="summary-val">${escapeHtml(r.id)}</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-key">Số dư còn lại</span>
+            <span class="summary-val">${formatVND(state.balance)}</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-block" onclick="goHome()">Về trang chủ Ví</button>
+        <button type="button" class="btn btn-secondary btn-block" style="margin-top:8px;" onclick="openHistory()">Xem lịch sử giao dịch</button>
+      `;
+    }
+
+    function renderManualTransfer() {
+      const selectedContact = getContact(state.manual.contactId);
+      return `
+        <div class="app-topbar">
+          <div class="app-topbar-left">
+            <button type="button" class="icon-btn" onclick="goHome()">←</button>
+            <h2 class="page-title">Chuyển thủ công</h2>
+          </div>
+          <span class="tag-no-ai">Fallback</span>
+        </div>
+
+        <form onsubmit="submitManualTransfer(event)">
+          <div class="card">
+            <div class="form-group">
+              <label class="form-label">Người nhận</label>
+              <button type="button" class="contact-picker-trigger" onclick="openContactPicker('manual_transfer')">
+                ${selectedContact ? `
+                  <div>
+                    <div style="font-weight:700; font-size:14px;">${escapeHtml(selectedContact.name)}</div>
+                    <div style="font-size:12px; color:var(--text-soft);">${escapeHtml(selectedContact.tag)} · ${selectedContact.bank} •••• ${selectedContact.last4}</div>
+                  </div>
+                ` : '<span style="color:var(--text-soft); font-size:14px;">Chọn từ danh bạ (có 3 người tên Lan)...</span>'}
+                <span style="color:var(--primary); font-weight:700; font-size:12px;">Chọn</span>
+              </button>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="manual-amount">Số tiền (VNĐ)</label>
+              <input type="number" id="manual-amount" class="form-control" placeholder="Nhập số tiền cần chuyển" value="${escapeHtml(state.manual.amount)}" />
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="manual-msg">Lời nhắn</label>
+              <input type="text" id="manual-msg" class="form-control" placeholder="Ví dụ: tiền cơm" value="${escapeHtml(state.manual.message)}" />
+            </div>
+          </div>
+
+          <div class="expectation-note" style="margin-top:0;">
+            Luồng chuyển thủ công bình thường: không dùng sổ ghi nợ, không tự điền sẵn.
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Tiếp tục (Nhập PIN)</button>
+        </form>
+      `;
+    }
+
+    function renderHistory() {
+      return `
+        <div class="app-topbar">
+          <div class="app-topbar-left">
+            <button type="button" class="icon-btn" onclick="goHome()">←</button>
+            <h2 class="page-title">Lịch sử chuyển tiền</h2>
+          </div>
+        </div>
+
+        ${state.transactions.map(tx => {
+          const c = getContact(tx.contactId);
+          return `
+            <div class="debt-item">
+              <div class="debt-top" style="margin-bottom:0;">
+                <div class="debt-person">
+                  <div class="avatar">${c.initials}</div>
+                  <div>
+                    <div class="debt-name">${escapeHtml(c.name)}</div>
+                    <div class="debt-sub">${escapeHtml(tx.time)} · "${escapeHtml(tx.message)}"</div>
+                  </div>
+                </div>
+                <div class="debt-amount" style="color:var(--danger);">-${formatVND(tx.amount)}</div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    // Boot
+    state = createInitialState('T1');
+    updateTimelineUI();
+    addLog('Khởi chạy prototype Option A tại mốc T1 (15:00 hôm nay).');
+    render();
+    setTimeout(triggerPushDemo, 350);
+  </script>
+</body>
+</html>
