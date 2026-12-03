@@ -382,6 +382,7 @@
         <div class="card" id="doneSummary" style="text-align:left"></div>
         <div id="doneDebt"></div>
         <button class="primary full" onclick="toHome()">Về trang chủ</button>
+        <button class="full" id="embedNext" style="display:none" onclick="parent.postMessage({type:'goto-opt',opt:'A'},'*')">Đã thử cả 3 · Về Option A</button>
       </div>
     </section>
 
@@ -782,7 +783,14 @@ document.addEventListener('keydown', e=>{
     $('note').classList.toggle('on');
   }
 });
-$('why').addEventListener('toggle', ()=>{ if($('why').open) log('Mở "Vì sao AI đề xuất"'); });
+// Khi được nhúng trong bản gộp option_a_b_c.html
+if(window.parent !== window){
+  $('embedNext').style.display = '';
+  window.addEventListener('message', e=>{
+    if(e.data && e.data.type==='toggle-note') $('note').classList.toggle('on');
+  });
+}
+$('why').addEventListener('toggle',()=>{ if($('why').open) log('Mở "Vì sao AI đề xuất"'); });
 
 const h = location.hash.toLowerCase();
 if(h.includes('note')) $('note').classList.add('on');

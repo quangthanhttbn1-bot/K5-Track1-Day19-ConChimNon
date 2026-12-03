@@ -49,17 +49,19 @@
     }
 
     .lab-layout {
-      max-width: 1200px;
+      max-width: 1240px;
       margin: 0 auto;
       padding: 20px;
-      display: grid;
-      grid-template-columns: 360px 1fr;
+      display: flex;
+      justify-content: center;
       gap: 24px;
-      align-items: start;
+      align-items: flex-start;
+      flex-wrap: wrap;
     }
 
     /* Lab Facilitator Panel */
     .lab-panel {
+      width: 340px;
       background: var(--bg-panel);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -67,6 +69,33 @@
       box-shadow: var(--shadow-card);
       position: sticky;
       top: 20px;
+    }
+
+    .facilitator-note {
+      display: none;
+      width: 340px;
+      background: #fffbe6;
+      border: 1px dashed #d4b106;
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 13px;
+      line-height: 1.45;
+      position: sticky;
+      top: 20px;
+    }
+
+    .facilitator-note.on {
+      display: block;
+    }
+
+    .facilitator-note h2 {
+      font-size: 14px;
+      margin: 0 0 8px;
+    }
+
+    .facilitator-note ul {
+      padding-left: 18px;
+      margin: 6px 0 12px;
     }
 
     .lab-badge {
@@ -949,8 +978,10 @@
         grid-template-columns: 1fr;
         padding: 10px;
       }
-      .lab-panel {
+      .lab-panel, .facilitator-note {
         position: static;
+        width: 100%;
+        max-width: 390px;
         order: 2;
       }
       .phone-stage {
@@ -1003,8 +1034,9 @@
       </div>
 
       <div class="lab-section">
-        <h2>3. Nhật ký thao tác phiên test</h2>
-        <div class="action-log" id="action-log"></div>
+        <p class="lab-subtitle" style="margin:0; font-size:12px;">
+          PIN thử: nhập 6 số bất kỳ. (Điều phối viên bấm phím <strong>N</strong> hoặc thêm <code>#note</code> vào URL để mở ghi chú kiểm thử &amp; nhật ký).
+        </p>
       </div>
     </aside>
 
@@ -1039,6 +1071,19 @@
         <div class="toast" id="toast"></div>
       </div>
     </main>
+
+    <!-- Facilitator Note (toggled by #note or N key) -->
+    <aside class="facilitator-note" id="note" aria-label="Ghi chú điều phối kiểm thử">
+      <h2>Ghi chú điều phối — Option A (bấm N để ẩn)</h2>
+      <p style="margin:0 0 8px;"><strong>Điểm cần quan sát:</strong></p>
+      <ul>
+        <li>Ở <strong>T1 (15:00)</strong>: người dùng có bấm <em>Trả ngay</em> luôn không, hay hoãn (<em>Nhắc sau</em> / <em>Huỷ</em>)?</li>
+        <li>Họ có tin thông tin trên lệnh điền sẵn vì thấy <em>chính ghi chú đã nhập lúc T0</em> không?</li>
+        <li>Ở <strong>T0 (12:40)</strong>: thao tác tự ghi nợ &amp; chọn đúng 1 trong 3 người tên Lan có bị thấy phiền/dễ quên không?</li>
+      </ul>
+      <div style="font-weight:700; margin-bottom:6px;">Nhật ký thao tác phiên test</div>
+      <div class="action-log" id="action-log"></div>
+    </aside>
   </div>
 
   <script>
@@ -2180,6 +2225,17 @@
           `;
         }).join('')}
       `;
+    }
+
+    // Facilitator note toggle (#note or N key)
+    document.addEventListener('keydown', e => {
+      const activeTag = document.activeElement ? document.activeElement.tagName : '';
+      if ((e.key === 'n' || e.key === 'N') && !['TEXTAREA', 'INPUT'].includes(activeTag)) {
+        document.getElementById('note').classList.toggle('on');
+      }
+    });
+    if (location.hash === '#note') {
+      document.getElementById('note').classList.add('on');
     }
 
     // Boot
