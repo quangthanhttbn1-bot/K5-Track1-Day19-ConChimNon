@@ -7,3 +7,5 @@ Bối cảnh chung và data fixture xem [README.md](README.md) mục 3. Người
 | **A: Sổ ghi nợ tự tay** *(Nguyễn Công Hoàn)* | https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option-a/ | [mở kèm ghi chú](https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option-a/#note) |
 | **B: Nói hoặc gõ một câu** | https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option-b/ | [mở kèm ghi chú](https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option-b/#note) |
 | **C: AI chủ động nhắc nợ** | *(chưa có)* | |
+
+**Bản gộp A · B · C (1 link, chuyển trang bằng tab trên cùng):** https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option_a_b_c.html · [mở kèm ghi chú](https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option_a_b_c.html#note)
