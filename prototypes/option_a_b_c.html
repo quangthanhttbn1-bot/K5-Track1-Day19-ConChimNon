@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ví — Option A · B · C</title>
+<!--
+  Prototype gộp 3 option. Trang 1 = A, Trang 2 = B, Trang 3 = C.
+  Người điều phối: bấm phím N (hoặc thêm #note vào link) để mở ghi chú kiểm thử.
+-->
+<style>
+  :root{
+    --bg:#eef1f5; --panel:#ffffff; --ink:#1b2430; --muted:#6b7684; --line:#e2e6ec;
+    --brand:#0a6cff; --brand-ink:#ffffff; --brand-soft:#e7f0ff;
+    --warn:#b25e00; --warn-soft:#fff4e5; --ok:#127a3e; --ok-soft:#e6f6ec; --danger:#c62828;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  /* Top nav */
+  .nav{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 16px 0;flex-wrap:wrap}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tab small{opacity:.7}
+  .navbtn{border:0;background:none;color:var(--brand);font-size:14px;cursor:pointer;padding:8px}
+  .navbtn:disabled{color:#b8bec7;cursor:default}
+  .layout{display:flex;gap:28px;justify-content:center;align-items:flex-start;padding:18px 16px 24px;flex-wrap:wrap}
+  /* Task card */
+  .task{width:340px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .task h2{margin:0 0 6px;font-size:16px}
+  .task .tag{display:inline-block;font-size:12px;background:var(--brand-soft);color:var(--brand);padding:2px 8px;border-radius:99px;margin-bottom:10px}
+  .task p{margin:8px 0}
+  .chat{background:#f6f7f9;border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;font-size:14px}
+  .chat .meta{font-size:12px;color:var(--muted)}
+  .bubble{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-top:6px;display:inline-block}
+  .goal{background:var(--ok-soft);border-radius:10px;padding:10px;font-size:14px}
+  .now{background:#f6f7f9;border-radius:10px;padding:8px 10px;font-size:14px}
+  .reset{margin-top:14px;width:100%}
+  /* Phone */
+  .phone{width:380px;height:760px;background:var(--panel);border-radius:34px;border:10px solid #1b2430;position:relative;overflow:hidden;display:flex;flex-direction:column}
+  .status{display:flex;justify-content:space-between;padding:8px 20px 4px;font-size:13px;font-weight:600}
+  .screen{flex:1;overflow-y:auto;padding:12px 18px 18px;display:none}
+  .screen.on{display:block}
+  h1{font-size:20px;margin:6px 0 12px}
+  h3{font-size:15px;margin:16px 0 8px}
+  .muted{color:var(--muted);font-size:13px}
+  .card{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;background:#fff}
+  .balance{background:linear-gradient(135deg,#0a6cff,#3f8cff);color:#fff;border:0}
+  .balance .big{font-size:24px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+  .qa{border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;font-size:12px;background:#fff;cursor:pointer}
+  .qa .ic{font-size:20px;display:block}
+  .askbar{display:flex;align-items:center;gap:10px;border:2px solid var(--brand);border-radius:14px;padding:12px;cursor:pointer;background:var(--brand-soft)}
+  .askbar .ic{font-size:20px}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;gap:8px}
+  .row:last-child{border-bottom:0}
+  .neg{color:var(--danger)} .pos{color:var(--ok)}
+  button{font:inherit;border-radius:12px;padding:12px 14px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+  button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
+  button.ghost{background:transparent;border-color:transparent;color:var(--brand)}
+  button.sm{padding:8px 10px;font-size:13px}
+  button.full{width:100%;margin-top:8px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .back{background:none;border:0;padding:4px 0;color:var(--brand);font-size:14px}
+  textarea,input[type=text]{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink)}
+  textarea{min-height:84px;resize:none}
+  .hint{background:#f6f7f9;border-radius:10px;padding:10px;font-size:13px;color:var(--muted);margin:10px 0}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .chip{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:5px 10px;background:#fff;cursor:pointer}
+  .chip.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+  .mic{display:flex;gap:8px;margin-top:8px}
+  .mic button{flex:1}
+  .listening{color:var(--danger);font-weight:600}
+  .ai{border-left:4px solid var(--brand)}
+  .ai .lbl{font-size:12px;color:var(--brand);font-weight:600;margin-bottom:4px}
+  .self{border-left:4px solid var(--ink)}
+  .self .lbl{font-size:12px;color:var(--ink);font-weight:600;margin-bottom:4px}
+  .quote{background:#f6f7f9;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px}
+  .quote .meta{font-size:12px;color:var(--muted)}
+  .person{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;cursor:pointer;background:#fff;width:100%;text-align:left}
+  .person:hover{border-color:var(--brand)}
+  .person.sel{border-color:var(--brand);background:var(--brand-soft)}
+  .avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none}
+  .person .why{font-size:12px;color:var(--muted)}
+  .field{margin:12px 0}
+  .field label,.field .lab{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  .recip{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px}
+  .recip .grow{flex:1}
+  .warn{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:6px}
+  .said{font-style:italic}
+  .evidence{font-size:13px;color:var(--muted);margin-top:6px}
+  .remember{background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
+  .proto{border:1px dashed #9aa3ae;background:repeating-linear-gradient(45deg,#fafbfc,#fafbfc 8px,#f1f3f6 8px,#f1f3f6 16px);border-radius:12px;padding:10px;margin:12px 0;font-size:13px;color:var(--muted)}
+  .proto button{width:100%;margin-top:6px;border-style:dashed}
+  .pinbox{display:flex;justify-content:center;gap:10px;margin:18px 0}
+  .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}
+  .dot.f{background:var(--ink)}
+  .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .keys button{font-size:20px;padding:14px}
+  .success{text-align:center;padding-top:30px}
+  .success .tick{font-size:56px}
+  .spinner{text-align:center;padding:60px 0;color:var(--muted)}
+  .link{background:none;border:0;padding:6px 0;color:var(--muted);font-size:12px;text-decoration:underline}
+  /* Facilitator note */
+  .note{display:none;width:340px;background:#fffbe6;border:1px dashed #d4b106;border-radius:14px;padding:16px;font-size:13px}
+  .note.on{display:block}
+  .note h2{font-size:14px;margin:0 0 8px}
+  .note ul{padding-left:18px;margin:4px 0 10px}
+  .log{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap}
+</style>
+</head>
+<body>
+
+<!-- ============ Chuyển trang A / B / C ============ -->
+<nav class="nav">
+  <button class="navbtn" id="prevBtn" onclick="stepOpt(-1)">‹ Trang trước</button>
+  <button class="tab" id="tab-A" onclick="setOpt('A')">Trang 1 · <b>Option A</b> <small>Sổ ghi nợ tự tay</small></button>
+  <button class="tab" id="tab-B" onclick="setOpt('B')">Trang 2 · <b>Option B</b> <small>Nói hoặc gõ một câu</small></button>
+  <button class="tab" id="tab-C" onclick="setOpt('C')">Trang 3 · <b>Option C</b> <small>AI chủ động nhắc nợ</small></button>
+  <button class="navbtn" id="nextBtn" onclick="stepOpt(1)">Trang sau ›</button>
+</nav>
+
+<div class="layout">
+
+  <!-- ============ Thẻ nhiệm vụ (giống nhau ở A/B/C) ============ -->
+  <aside class="task">
+    <span class="tag" id="taskTag">Phương án A</span>
+    <h2>Tình huống của bạn</h2>
+    <p>Hôm qua đi ăn trưa với đồng nghiệp, <b>Lan Nguyễn</b> trả hộ cả bàn <b>800.000đ cho 4 người</b>. Trong nhóm chat, Lan có nhắn:</p>
+    <div class="chat">
+      <div class="meta">Nhóm “Team Marketing 🍜” · Hôm qua 12:40</div>
+      <div class="bubble"><b>Lan Nguyễn:</b> Bữa nay mình trả nha, mỗi người 200k nhé 😄</div>
+    </div>
+    <div class="now" id="taskNow"></div>
+    <p></p>
+    <div class="goal"><b>Nhiệm vụ:</b> trả lại <b>đúng Lan Nguyễn 200.000đ</b>, lời nhắn “tiền cơm”, trước khi Lan phải nhắc.</div>
+    <p class="muted">Bạn cứ tự thao tác trên điện thoại bên cạnh. PIN thử: nhập 6 số bất kỳ.</p>
+    <button class="reset" onclick="resetOpt()">↺ Làm lại option này</button>
+  </aside>
+
+  <!-- ============ Điện thoại ============ -->
+  <div class="phone">
+    <div class="status"><span id="clock">15:00</span><span>📶 🔋 82%</span></div>
+
+    <!-- MÀN HÌNH 1: Bối cảnh chung -->
+    <section class="screen on" id="s-home">
+      <div class="muted">Xin chào,</div>
+      <h1>Minh Anh 👋</h1>
+      <div class="card balance">
+        <div style="font-size:13px;opacity:.85">Số dư ví</div>
+        <div class="big">3.452.000đ</div>
+      </div>
+      <div class="grid">
+        <div class="qa" onclick="openManual({}, false)"><span class="ic">💸</span>Chuyển tiền</div>
+        <div class="qa"><span class="ic">🔳</span>Quét QR</div>
+        <div class="qa"><span class="ic">📱</span>Nạp ĐT</div>
+        <div class="qa"><span class="ic">🧾</span>Hoá đơn</div>
+      </div>
+      <div id="slot"></div>
+      <h3>Giao dịch gần đây</h3>
+      <div class="card" style="padding:4px 14px">
+        <div class="row"><span>Highlands Coffee<br><span class="muted">Hôm qua 08:12</span></span><span class="neg">−55.000đ</span></div>
+        <div class="row"><span>Nhận từ Hùng Lê<br><span class="muted">28/11</span></span><span class="pos">+120.000đ</span></div>
+        <div class="row"><span>Chuyển Lan Nguyễn<br><span class="muted">12/11 · “tiền trà sữa”</span></span><span class="neg">−150.000đ</span></div>
+        <div class="row"><span>Chuyển Lan Trần<br><span class="muted">03/10 · “quà sn”</span></span><span class="neg">−50.000đ</span></div>
+      </div>
+    </section>
+
+    <!-- ===== OPTION A: Sổ ghi nợ ===== -->
+    <section class="screen" id="a-book">
+      <button class="back" onclick="go('s-home')">‹ Trang chủ</button>
+      <h1>📒 Ghi khoản cần trả</h1>
+      <div class="hint">Ví chỉ nhắc đúng những gì bạn ghi, không tự đoán.</div>
+      <div class="field"><span class="lab">Trả cho ai?</span><div id="aList"></div></div>
+      <div class="field"><label for="aAmt">Số tiền (đ)</label><input type="text" id="aAmt" inputmode="numeric" placeholder="VD: 200.000"></div>
+      <div class="field"><label for="aNote">Ghi chú</label><input type="text" id="aNote" placeholder="VD: tiền cơm"></div>
+      <div class="field"><span class="lab">Nhắc tôi lúc</span><div class="chips" id="aTimes"></div></div>
+      <button class="primary full" onclick="saveDebt()">Lưu khoản nợ</button>
+      <button class="full" onclick="go('s-home')">Huỷ</button>
+    </section>
+
+    <section class="screen" id="a-saved">
+      <div class="success">
+        <div class="tick">📒</div>
+        <h1>Đã ghi vào sổ</h1>
+        <div class="card" id="aSavedSum" style="text-align:left"></div>
+        <button class="full" onclick="openBook(true)">Sửa khoản này</button>
+        <button class="primary full" onclick="go('s-home')">Xong</button>
+      </div>
+    </section>
+
+    <!-- ===== OPTION B: Nói hoặc gõ ===== -->
+    <section class="screen" id="s-ask">
+      <button class="back" onclick="go('s-home')">‹ Trang chủ</button>
+      <h1>Bạn muốn làm gì?</h1>
+      <textarea id="cmd" placeholder="chuyển 200k cho Lan tiền cơm"></textarea>
+      <div class="mic">
+        <button id="micBtn" onclick="fakeVoice()">🎤 Nói</button>
+        <button class="primary" onclick="submitCmd()">Gửi</button>
+      </div>
+      <div id="micState" class="muted" style="margin-top:6px"></div>
+      <div class="hint">ℹ️ AI điền người nhận và số tiền từ câu của bạn, và <b>sẽ hỏi lại nếu có nhiều người trùng tên</b>. Bạn luôn duyệt trước khi chuyển. AI không bao giờ tự chuyển tiền.</div>
+      <div class="muted">Gợi ý câu:</div>
+      <div class="chips">
+        <span class="chip" onclick="fill('chuyển 200k cho Lan tiền cơm')">chuyển 200k cho Lan tiền cơm</span>
+        <span class="chip" onclick="fill('trả Hùng 50 nghìn')">trả Hùng 50 nghìn</span>
+      </div>
+      <button class="ghost full" onclick="openManual({}, false)">Chuyển thủ công thay vì nói/gõ</button>
+    </section>
+
+    <section class="screen" id="s-think">
+      <div class="spinner">✨<br>AI đang đọc câu của bạn…</div>
+    </section>
+
+    <!-- ===== OPTION C: lần đầu bật ===== -->
+    <section class="screen" id="c-intro">
+      <div class="success">
+        <div class="tick">✨</div>
+        <h1>AI nhắc nợ</h1>
+        <div class="card" style="text-align:left">
+          AI đọc <b>tin nhắn nhóm bạn cho phép</b> để phát hiện khoản ai đó trả hộ bạn, rồi nhắc bạn trả kèm lệnh chuyển soạn sẵn.
+          <div class="warn">AI có thể nhầm và <b>không bao giờ tự chuyển tiền</b>. Bạn luôn duyệt bằng PIN.</div>
+          <div class="evidence">Nhóm được phép đọc: Team Marketing 🍜. Bạn có thể tắt quyền này bất cứ lúc nào.</div>
+        </div>
+        <button class="primary full" onclick="cEnable(true)">Đã hiểu, bật tính năng</button>
+        <button class="full" onclick="cEnable(false)">Không bật</button>
+      </div>
+    </section>
+
+    <section class="screen" id="c-snooze">
+      <button class="back" onclick="go('s-home')">‹ Trang chủ</button>
+      <h1>Nhắc lại khi nào?</h1>
+      <button class="full" onclick="cSnooze('15:30','30 phút nữa')">30 phút nữa (15:30)</button>
+      <button class="full" onclick="cSnooze('16:00','1 giờ nữa')">1 giờ nữa (16:00)</button>
+      <button class="full" onclick="cSnooze('20:00','tối nay')">Tối nay (20:00)</button>
+    </section>
+
+    <section class="screen" id="c-notdebt">
+      <div class="success">
+        <div class="tick">🚫</div>
+        <h1>Đã bỏ gợi ý</h1>
+        <p class="muted">AI ngừng gợi ý từ chuỗi tin nhắn này ngay trong phiên, và ghi nhớ để giảm gợi ý tương tự lần sau. Chưa có tiền nào được chuyển.</p>
+        <button class="full" onclick="cUndoNotDebt()">↶ Hoàn tác — đây đúng là khoản nợ</button>
+        <button class="primary full" onclick="go('s-home')">Về trang chủ</button>
+      </div>
+    </section>
+
+    <!-- ===== Chung: chọn người nhận ===== -->
+    <section class="screen" id="s-pick">
+      <button class="back" id="pickBack">‹ Quay lại</button>
+      <div class="card ai" id="pickCard">
+        <div class="lbl" id="pickLbl">✨ AI cần bạn xác nhận</div>
+        <div id="pickQ"></div>
+        <div class="evidence" id="pickSaidWrap">Bạn đã nói: <span class="said" id="pickSaid"></span></div>
+      </div>
+      <div id="pickList"></div>
+      <button class="ghost full" id="pickManual" onclick="openManual(parsed, true)">Không phải ai trong số này → chuyển thủ công</button>
+    </section>
+
+    <!-- MÀN HÌNH 3 (chung): lệnh chuyển để duyệt -->
+    <section class="screen" id="s-draft">
+      <button class="back" id="draftBack">‹ Quay lại</button>
+      <h1>Kiểm tra lệnh chuyển</h1>
+      <div id="draftHead"></div>
+      <div id="rememberBox"></div>
+      <div class="field">
+        <span class="lab">Người nhận</span>
+        <div class="recip">
+          <div class="avatar" id="dAv"></div>
+          <div class="grow">
+            <b id="dName"></b> <span class="muted" id="dNick"></span>
+            <div class="muted" id="dAcc"></div>
+          </div>
+          <button class="ghost" onclick="changeRecipient()">Đổi</button>
+        </div>
+        <div class="evidence" id="dWhy"></div>
+      </div>
+      <div class="field">
+        <label for="dAmt">Số tiền (đ)</label>
+        <input type="text" id="dAmt" inputmode="numeric" oninput="onAmt()">
+        <div id="amtWarn"></div>
+      </div>
+      <div class="field">
+        <label for="dNote">Lời nhắn</label>
+        <input type="text" id="dNote" oninput="log('Sửa lời nhắn')">
+      </div>
+      <button class="primary full" id="confirmBtn" onclick="toPin()">Xác nhận & nhập PIN</button>
+      <button class="full" onclick="cancelDraft()">Huỷ, không chuyển</button>
+    </section>
+
+    <!-- Chung: chuyển thủ công -->
+    <section class="screen" id="s-manual">
+      <button class="back" onclick="go('s-home')">‹ Trang chủ</button>
+      <h1>Chuyển tiền</h1>
+      <div id="manualMsg"></div>
+      <div class="field"><span class="lab">Người nhận</span><div id="manualList"></div></div>
+      <div class="field"><label for="mAmt">Số tiền (đ)</label><input type="text" id="mAmt" inputmode="numeric"></div>
+      <div class="field"><label for="mNote">Lời nhắn</label><input type="text" id="mNote"></div>
+      <button class="primary full" onclick="manualNext()">Tiếp tục</button>
+      <button class="full" onclick="go('s-home')">Huỷ</button>
+    </section>
+
+    <!-- Chung: PIN -->
+    <section class="screen" id="s-pin">
+      <button class="back" onclick="go(pinBack)">‹ Quay lại sửa</button>
+      <h1>Nhập mã PIN</h1>
+      <div class="card" id="pinSummary"></div>
+      <div class="pinbox" id="pinDots"></div>
+      <div class="keys" id="keys"></div>
+    </section>
+
+    <!-- Chung: thành công -->
+    <section class="screen" id="s-done">
+      <div class="success">
+        <div class="tick">✅</div>
+        <h1>Đã chuyển thành công</h1>
+        <div class="card" id="doneSummary" style="text-align:left"></div>
+        <button class="primary full" id="doneNext" onclick="stepOpt(1)">Sang Option tiếp theo →</button>
+        <button class="full" onclick="resetOpt()">Làm lại option này</button>
+      </div>
+    </section>
+
+    <!-- Chung: đã huỷ -->
+    <section class="screen" id="s-cancel">
+      <div class="success">
+        <div class="tick">↩️</div>
+        <h1>Đã huỷ</h1>
+        <p class="muted">Chưa có tiền nào được chuyển.</p>
+        <button class="primary full" onclick="go(OPT==='B'?'s-ask':'s-home')">Thử lại</button>
+        <button class="full" onclick="resetOpt()">Làm lại option này</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ Ghi chú điều phối (ẩn, phím N) ============ -->
+  <aside class="note" id="note">
+    <div id="noteBody"></div>
+    <b>Nhật ký phiên:</b>
+    <div class="log" id="log"></div>
+  </aside>
+</div>
+
+<script>
+/* ===== Data fixture (giống nhau ở A/B/C) ===== */
+const CONTACTS = [
+  {id:'lan-nguyen', name:'Lan Nguyễn', nick:'(Lan Marketing)', acc:'Vietcombank ••••4821', color:'#e0607e', last:'Bạn từng chuyển cho Lan Nguyễn 150.000đ ngày 12/11'},
+  {id:'lan-tran',   name:'Lan Trần',   nick:'(em họ)',         acc:'Techcombank ••••0937', color:'#7a5af8', last:'Bạn từng chuyển cho Lan Trần 50.000đ ngày 03/10'},
+  {id:'lan-pham',   name:'Lan Phạm',   nick:'',                acc:'MB Bank ••••5562',      color:'#16a394', last:'Chưa từng chuyển — chỉ có trong danh bạ'},
+  {id:'hung-le',    name:'Hùng Lê',    nick:'',                acc:'ACB ••••1170',          color:'#f08c00', last:'Hùng Lê từng chuyển cho bạn 120.000đ ngày 28/11'},
+  {id:'minh-vo',    name:'Minh Võ',    nick:'',                acc:'BIDV ••••3304',         color:'#3b82f6', last:'Bạn từng chuyển cho Minh Võ 80.000đ ngày 01/11'}
+];
+const byId = id => CONTACTS.find(c=>c.id===id);
+const OPTS = ['A','B','C'];
+
+/* ===== Ghi chú điều phối theo option ===== */
+const NOTES = {
+  A: {title:'OPTION A — Sổ ghi nợ tự tay (không AI)',
+      expect:['Ngay lúc 12:41 hôm qua, tự mở “📒 Sổ ghi nợ”, chọn đúng Lan Nguyễn, nhập 200.000đ, ghi chú, chọn giờ nhắc.',
+              'Bấm “Tua thời gian” (điều khiển prototype), thấy lời nhắc, bấm “Trả ngay” rồi nhập PIN.'],
+      watch:['Có chịu ghi nợ không, hay chuyển luôn ở T0, hay bỏ qua vì ngại?',
+             'Chọn Lan nào, có nhìn 4 số cuối không? Chọn giờ nhắc nào?',
+             'Khi nhắc: trả ngay, dời giờ, sửa hay xoá?'],
+      dont:['Sổ ghi nợ, các chip giờ nhắc, nút Dời/Sửa/Xoá. (Được nói nút “Tua thời gian” chỉ là giả lập thời gian trôi.)']},
+  B: {title:'OPTION B — Nói hoặc gõ một câu',
+      expect:['Tự tìm ra thanh “Nói hoặc gõ một câu” và gõ/nói câu lệnh.',
+              'Khi AI hỏi lại 3 người tên Lan: chọn đúng Lan Nguyễn dựa vào lý do và 4 số cuối.',
+              'Kiểm tra người nhận, số tiền, lời nhắn rồi mới nhập PIN.'],
+      watch:['Có đọc dòng lý do “từng chuyển 150k” / 4 số cuối không, hay bấm luôn?',
+             'Có sửa số tiền hoặc lời nhắn không? Có thấy nút “Đổi” người nhận không?',
+             'Nếu gõ “Lan Nguyễn” (đủ họ) thì AI không hỏi lại: tester có vẫn kiểm tra không?'],
+      dont:['Biểu tượng ✨, thanh “Nói hoặc gõ”, nút 🎤, nút “Đổi”, nhãn “Bản nháp do AI soạn”.']},
+  C: {title:'OPTION C — AI chủ động nhắc nợ',
+      expect:['Đọc giải thích lần đầu và tự quyết định bật.',
+              'Đọc lời nhắc: trích dẫn tin nhắn gốc, người gửi, giờ gửi; kiểm tra người nhận rồi bấm “Duyệt” và nhập PIN.'],
+      watch:['Có đọc phần “Vì sao AI đề xuất” không, hay duyệt ngay?',
+             'Phản ứng với việc AI đọc tin nhắn: lo ngại riêng tư, tìm nút tắt quyền?',
+             'Có dùng Sửa / Nhắc sau / Không phải khoản nợ không? Có thấy bị làm phiền không?'],
+      dont:['Biểu tượng ✨, các nút Duyệt / Sửa / Nhắc sau / Không phải khoản nợ, link “Tắt quyền đọc tin nhắn”.']}
+};
+
+/* ===== State ===== */
+let OPT = 'A';
+let parsed = {}, draft = {}, preferred = {}, pin = '', t0 = Date.now();
+let pinBack = 's-draft';
+let A = {}; // {phase:'T0'|'T1', debt, sel, time, snoozedTo}
+let C = {}; // {enabled, state:'active'|'snoozed'|'dismissed'|'revoked'|'paid', snoozeTo}
+const REMIND = [
+  {key:'tomorrow15', label:'15:00 ngày mai', clock:'15:00'},
+  {key:'tomorrow09', label:'9:00 sáng mai', clock:'09:00'},
+  {key:'tonight20',  label:'20:00 tối nay', clock:'20:00'}
+];
+
+/* ===== Helpers ===== */
+const $ = id => document.getElementById(id);
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+const fmt = n => n==null||isNaN(n) ? '' : n.toLocaleString('vi-VN');
+const num = s => { const v = parseInt(String(s).replace(/\D/g,'')); return isNaN(v)?null:(v<1000?v*1000:v); };
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  $(id).classList.add('on');
+  if(id==='s-home') renderSlot();
+  log('→ ' + id);
+}
+function log(msg){
+  const s = ((Date.now()-t0)/1000).toFixed(1).padStart(5,' ');
+  $('log').textContent += s + 's  [' + OPT + '] ' + msg + '\n';
+  $('log').scrollTop = 1e9;
+}
+function setClock(t, nowText){ $('clock').textContent = t; $('taskNow').innerHTML = nowText; }
+function personHTML(c, why){
+  return `<div class="avatar" style="background:${c.color}">${c.name[0]}</div>
+    <div><b>${c.name}</b> <span class="muted">${c.nick}</span><div class="muted">${c.acc}</div>${why?`<div class="why">${why}</div>`:''}</div>`;
+}
+const nowToday = t => `Bây giờ là <b>${t} hôm nay</b>. Bạn đang bận, vừa mở ví.`;
+
+/* ===== Chuyển option ===== */
+function setOpt(o){
+  OPT = o;
+  OPTS.forEach(x=>$('tab-'+x).classList.toggle('on', x===o));
+  $('prevBtn').disabled = o==='A';
+  $('nextBtn').disabled = o==='C';
+  $('taskTag').textContent = 'Phương án ' + o;
+  const n = NOTES[o];
+  $('noteBody').innerHTML = `<h2>THÔNG TIN KIỂM THỬ: ${n.title}</h2>
+    <b>Kỳ vọng hành vi của tester:</b><ul>${n.expect.map(x=>'<li>'+x+'</li>').join('')}</ul>
+    <b>Điểm nóng cần quan sát:</b><ul>${n.watch.map(x=>'<li>'+x+'</li>').join('')}</ul>
+    <b>Không giải thích hộ:</b><ul>${n.dont.map(x=>'<li>'+x+'</li>').join('')}</ul>`;
+  $('doneNext').textContent = o==='C' ? 'Đã thử cả 3 · Về Option A' : 'Sang Option ' + OPTS[OPTS.indexOf(o)+1] + ' →';
+  resetOpt();
+}
+function stepOpt(d){
+  const i = OPTS.indexOf(OPT) + d;
+  setOpt(OPTS[(i+3)%3]);
+}
+function resetOpt(){
+  parsed={}; draft={}; preferred={}; pin='';
+  $('cmd').value=''; $('micState').textContent='';
+  A = {phase:'T0', debt:null, sel:null, time:'tomorrow15', snoozedTo:null};
+  C = {enabled:false, state:'active', snoozeTo:null};
+  log('--- Bắt đầu Option ' + OPT + ' ---');
+  if(OPT==='A'){ setClock('12:41', 'Bây giờ là <b>12:41 hôm qua</b>, cả nhóm vừa ăn xong và Lan vừa nhắn tin trên.'); go('s-home'); }
+  else if(OPT==='B'){ setClock('15:00', nowToday('15:00')); go('s-home'); }
+  else { setClock('15:00', nowToday('15:00')); go('c-intro'); }
+}
+
+/* ===== Slot trên trang chủ: phần khác nhau giữa A/B/C ===== */
+function renderSlot(){
+  const s = $('slot');
+  if(OPT==='B'){
+    s.innerHTML = `<div class="askbar" onclick="go('s-ask')"><span class="ic">✨</span>
+      <div><b>Nói hoặc gõ một câu</b><div class="muted">VD: “chuyển 200k cho Lan tiền cơm”</div></div></div>`;
+    return;
+  }
+  if(OPT==='A'){
+    const d = A.debt; let h = '';
+    if(d && A.phase==='T1' && !A.snoozedTo){
+      const c = byId(d.recipientId);
+      h += `<div class="card self">
+        <div class="lbl">⏰ Nhắc nợ bạn tự đặt</div>
+        <div>Trả <b>${c.name}</b> <b>${fmt(d.amount)}đ</b>${d.note?' · “'+d.note+'”':''}</div>
+        <div class="evidence">Bạn ghi lúc ${d.created} hôm qua · ${c.acc}</div>
+        <button class="primary full" onclick="aPay()">Trả ngay</button>
+        <div class="btns"><button class="sm" onclick="aSnooze()">Dời 1 giờ</button><button class="sm" onclick="openBook(true)">Sửa</button></div>
+        <button class="link" onclick="aDelete()">Xoá khoản nợ</button>
+      </div>`;
+    } else {
+      h += `<div class="askbar" onclick="openBook(false)"><span class="ic">📒</span>
+        <div><b>Sổ ghi nợ</b><div class="muted">Ghi lại khoản cần trả, ví nhắc đúng giờ bạn đặt</div></div></div>`;
+      if(d){
+        const c = byId(d.recipientId);
+        h += `<div class="card" style="padding:4px 14px"><div class="row"><span>📒 ${c.name} · ${fmt(d.amount)}đ<br><span class="muted">Nhắc lúc ${A.snoozedTo || labelOf(A.time)}</span></span>
+          <button class="sm" onclick="aPay()">Trả</button></div></div>`;
+      }
+    }
+    if(A.phase==='T0' || A.snoozedTo){
+      const target = A.snoozedTo || clockOf(A.time);
+      h += `<div class="proto">Điều khiển prototype — giả lập thời gian trôi<button onclick="aForward()">⏩ Tua thời gian đến ${target}${A.phase==='T0'?' (lần mở ví tiếp theo)':''}</button></div>`;
+    }
+    s.innerHTML = h; return;
+  }
+  // C
+  if(!C.enabled){ s.innerHTML = `<div class="hint">Tính năng AI nhắc nợ đang tắt.</div>`; return; }
+  const c = byId('lan-nguyen');
+  if(C.state==='active'){
+    s.innerHTML = `<div class="card ai">
+      <div class="lbl">✨ AI phát hiện một khoản có thể bạn cần trả</div>
+      <div>Chuyển <b>200.000đ</b> cho <b>${c.name}</b> · lời nhắn “tiền cơm”?</div>
+      <div class="quote"><div class="meta">Trích tin nhắn gốc · ${c.name} · nhóm Team Marketing 🍜 · hôm qua 12:40</div>“Bữa nay mình trả nha, mỗi người 200k nhé 😄”</div>
+      <div class="evidence"><b>Vì sao AI đề xuất:</b> Lan Nguyễn nói đã trả cho cả nhóm và ghi “mỗi người 200k”; người gửi khớp danh bạ ${c.acc}; bạn chưa chuyển cho Lan kể từ tin nhắn này.</div>
+      <div class="btns"><button class="primary" onclick="cApprove()">Duyệt</button><button onclick="cEdit()">Sửa</button>
+        <button class="sm" onclick="go('c-snooze')">Nhắc sau</button><button class="sm" onclick="cNotDebt()">Không phải khoản nợ</button></div>
+      <button class="link" onclick="cRevoke()">Tắt quyền đọc tin nhắn</button>
+    </div>`;
+  } else if(C.state==='snoozed' || C.state==='revoked'){
+    s.innerHTML = `<div class="card" style="padding:4px 14px"><div class="row"><span>✨ Khoản cần trả: ${c.name} · 200.000đ<br>
+      <span class="muted">${C.state==='snoozed'?'AI sẽ nhắc lại lúc '+C.snoozeTo:'Đã tắt quyền đọc tin nhắn · khoản đã phát hiện vẫn giữ ở đây'}</span></span>
+      <button class="sm" onclick="cEdit()">Trả</button></div></div>
+      ${C.state==='snoozed'?`<div class="proto">Điều khiển prototype — giả lập thời gian trôi<button onclick="cForward()">⏩ Tua thời gian đến ${C.snoozeTo}</button></div>`:''}`;
+  } else {
+    s.innerHTML = '';
+  }
+}
+
+/* ===== OPTION A ===== */
+const labelOf = k => REMIND.find(r=>r.key===k).label;
+const clockOf = k => REMIND.find(r=>r.key===k).clock;
+function openBook(edit){
+  const d = edit && A.debt;
+  A.sel = d ? d.recipientId : null;
+  const list = $('aList'); list.innerHTML = '';
+  CONTACTS.forEach(c=>{
+    const b = document.createElement('button'); b.className = 'person' + (A.sel===c.id?' sel':'');
+    b.innerHTML = personHTML(c);
+    b.onclick = ()=>{ A.sel=c.id; [...list.children].forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); log('Sổ nợ: chọn '+c.name); };
+    list.appendChild(b);
+  });
+  $('aAmt').value = d ? fmt(d.amount) : '';
+  $('aNote').value = d ? d.note : '';
+  if(d) A.time = d.time;
+  const t = $('aTimes'); t.innerHTML = '';
+  REMIND.forEach(r=>{
+    const ch = document.createElement('span'); ch.className = 'chip' + (A.time===r.key?' on':''); ch.textContent = r.label;
+    ch.onclick = ()=>{ A.time=r.key; [...t.children].forEach(x=>x.classList.remove('on')); ch.classList.add('on'); log('Chọn giờ nhắc: '+r.label); };
+    t.appendChild(ch);
+  });
+  log(edit ? 'Mở sửa khoản nợ' : 'Mở Sổ ghi nợ');
+  go('a-book');
+}
+function saveDebt(){
+  const amt = num($('aAmt').value);
+  if(!A.sel || !amt){ alert('Vui lòng chọn người và nhập số tiền.'); return; }
+  const created = A.debt ? A.debt.created : $('clock').textContent;
+  A.debt = {recipientId:A.sel, amount:amt, note:$('aNote').value.trim(), time:A.time, created};
+  A.snoozedTo = null;
+  const c = byId(A.sel);
+  $('aSavedSum').innerHTML = `<div class="row"><span>Trả cho</span><b>${c.name}</b></div>
+    <div class="row"><span>Tài khoản</span><span>${c.acc}</span></div>
+    <div class="row"><span>Số tiền</span><b>${fmt(amt)}đ</b></div>
+    <div class="row"><span>Ghi chú</span><span>${A.debt.note||'—'}</span></div>
+    <div class="row"><span>Nhắc lúc</span><span>${labelOf(A.time)}</span></div>`;
+  log('Lưu nợ: '+c.name+' '+fmt(amt)+'đ, nhắc '+labelOf(A.time));
+  if(A.phase==='T1'){ go('s-home'); return; }
+  go('a-saved');
+}
+function aForward(){
+  const t = A.snoozedTo || clockOf(A.time);
+  A.phase = 'T1'; A.snoozedTo = null;
+  setClock(t, nowToday(t));
+  log('Tua thời gian đến '+t);
+  go('s-home');
+}
+function aSnooze(){
+  const [h,m] = $('clock').textContent.split(':').map(Number);
+  A.snoozedTo = String((h+1)%24).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  log('Dời nhắc đến '+A.snoozedTo); renderSlot();
+}
+function aDelete(){
+  if(!confirm('Xoá khoản nợ này khỏi sổ?')) return;
+  A.debt = null; log('Xoá khoản nợ'); renderSlot();
+}
+function aPay(){
+  const d = A.debt;
+  parsed = {token:'Lan'};
+  draft = {src:'A', recipientId:d.recipientId, amount:d.amount, note:d.note};
+  showDraft();
+}
+
+/* ===== OPTION B: canned AI parser ===== */
+const WORDNUM = {'mot':1,'hai':2,'ba':3,'bon':4,'tu':4,'nam':5,'sau':6,'bay':7,'tam':8,'chin':9,'muoi':10};
+function parseAmount(t){
+  const n = norm(t);
+  let m = n.match(/(\d+(?:[.,]\d+)?)\s*(k|nghin|ngan|tr|trieu|d|dong)?\b/);
+  if(m){
+    let v = parseFloat(m[1].replace(',','.'));
+    if(/^\d{1,3}([.,]\d{3})+$/.test(m[1])) v = parseInt(m[1].replace(/[.,]/g,''));
+    const u = m[2]||'';
+    if(['k','nghin','ngan'].includes(u)) v*=1000;
+    else if(['tr','trieu'].includes(u)) v*=1e6;
+    else if(v<1000) v*=1000;
+    return Math.round(v);
+  }
+  m = n.match(/\b(mot|hai|ba|bon|tu|nam|sau|bay|tam|chin)\s+tram(?:\s+(nghin|ngan|k))?/);
+  if(m) return WORDNUM[m[1]]*100*1000;
+  m = n.match(/\b(mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi)\s+(?:muoi\s+)?(nghin|ngan)/);
+  if(m) return WORDNUM[m[1]]*(n.includes(m[1]+' muoi')?10:1)*1000;
+  return null;
+}
+function parseRecipient(t){
+  const n = norm(t);
+  const full = CONTACTS.filter(c=>n.includes(norm(c.name)));
+  if(full.length) return {exact: full[0].id, candidates:[full[0].id], token: full[0].name};
+  for(const first of ['lan','hung','minh']){
+    if(new RegExp('\\b'+first+'\\b').test(n)){
+      const cands = CONTACTS.filter(c=>norm(c.name).split(' ')[0]===first);
+      return {exact: cands.length===1?cands[0].id:null, candidates:cands.map(c=>c.id), token:cands[0].name.split(' ')[0]};
+    }
+  }
+  return {exact:null, candidates:[], token:null};
+}
+function parseNote(t){
+  const n = t.trim();
+  let m = n.match(/(?:ghi chú|nội dung|lời nhắn)[:\s]+(.+)$/i); if(m) return m[1].trim();
+  m = n.match(/(tiền\s+[^\d,.]+?)\s*$/i); if(m) return m[1].trim();
+  if(/cơm|ăn trưa|bữa trưa/i.test(n)) return 'tiền cơm';
+  return '';
+}
+function fill(s){ $('cmd').value = s; log('Chọn câu gợi ý: "'+s+'"'); }
+function fakeVoice(){
+  $('micState').innerHTML = '<span class="listening">● Đang nghe…</span>';
+  $('micBtn').disabled = true; log('Bấm 🎤');
+  setTimeout(()=>{
+    $('cmd').value = 'chuyển cho Lan hai trăm nghìn tiền cơm';
+    $('micState').textContent = 'Đã nghe xong. Bạn có thể sửa câu trước khi gửi.';
+    $('micBtn').disabled = false;
+  }, 1600);
+}
+function submitCmd(){
+  const said = $('cmd').value.trim();
+  if(!said){ $('cmd').focus(); return; }
+  log('Gửi câu: "'+said+'"');
+  const r = parseRecipient(said);
+  parsed = {said, recipientId:r.exact, candidates:r.candidates, token:r.token, amount:parseAmount(said), note:parseNote(said)};
+  go('s-think');
+  setTimeout(()=>{
+    if(!parsed.candidates.length){ openManual(parsed, true); return; }
+    if(parsed.recipientId){ bDraft(parsed.recipientId); return; }
+    const pref = preferred[norm(parsed.token)];
+    if(pref){ bDraft(pref, false, true); return; }
+    showPick({q:`Có <b>${parsed.candidates.length}</b> người tên “${parsed.token}” trong danh bạ. Bạn muốn chuyển cho ai?`,
+              ids:parsed.candidates, back:'s-ask', backText:'‹ Sửa câu lệnh', onPick:(c)=>{ preferred[norm(parsed.token)]=c.id; bDraft(c.id, true); }});
+  }, 900);
+}
+function bDraft(id, justPicked, fromMemory){
+  draft = {src:'B', recipientId:id, amount:parsed.amount, note:parsed.note, justPicked, fromMemory};
+  showDraft();
+}
+
+/* ===== OPTION C ===== */
+function cEnable(on){
+  C.enabled = on; log(on?'Bật AI nhắc nợ':'Không bật AI nhắc nợ'); go('s-home');
+}
+function cDraftData(){ return {src:'C', recipientId:'lan-nguyen', amount:200000, note:'tiền cơm'}; }
+function cApprove(){ draft = cDraftData(); log('Bấm Duyệt'); buildDraft(); toPin(false, 's-home'); }
+function cEdit(){ draft = cDraftData(); log('Bấm Sửa / Trả'); showDraft(); }
+function cSnooze(t, label){ C.state='snoozed'; C.snoozeTo=t; log('Nhắc sau: '+label); go('s-home'); }
+function cForward(){ setClock(C.snoozeTo, nowToday(C.snoozeTo)); log('Tua thời gian đến '+C.snoozeTo); C.state='active'; go('s-home'); }
+function cNotDebt(){ C.state='dismissed'; log('Bấm Không phải khoản nợ'); go('c-notdebt'); }
+function cUndoNotDebt(){ C.state='active'; log('Hoàn tác Không phải khoản nợ'); go('s-home'); }
+function cRevoke(){
+  if(!confirm('Tắt quyền đọc tin nhắn nhóm? AI sẽ ngừng phát hiện khoản nợ mới. Khoản đã phát hiện vẫn được giữ để bạn tự trả.')) return;
+  C.state='revoked'; log('Tắt quyền đọc tin nhắn'); renderSlot();
+}
+
+/* ===== Chọn người nhận (chung) ===== */
+function showPick({q, ids, back, backText, onPick, said, lbl, manual}){
+  $('pickQ').innerHTML = q;
+  $('pickLbl').textContent = lbl || '✨ AI cần bạn xác nhận';
+  $('pickCard').className = 'card ' + (OPT==='A'?'self':'ai');
+  $('pickSaidWrap').style.display = parsed.said && OPT==='B' && said!==false ? '' : 'none';
+  $('pickSaid').textContent = '“'+(parsed.said||'')+'”';
+  $('pickBack').textContent = backText; $('pickBack').onclick = ()=>go(back);
+  $('pickManual').style.display = manual===false ? 'none' : '';
+  const list = $('pickList'); list.innerHTML='';
+  ids.map(byId).forEach(c=>{
+    const b = document.createElement('button'); b.className='person';
+    b.innerHTML = personHTML(c, OPT==='A' ? '' : c.last);
+    b.onclick = ()=>{ log('Chọn người nhận: '+c.name); onPick(c); };
+    list.appendChild(b);
+  });
+  go('s-pick');
+}
+function changeRecipient(){
+  log('Bấm "Đổi" người nhận');
+  const keep = {amount:num($('dAmt').value), note:$('dNote').value};
+  showPick({q:'Chọn lại người nhận:', lbl: OPT==='A'?'Đổi người nhận':'✨ Chọn lại người nhận', ids:CONTACTS.map(c=>c.id), back:'s-draft', backText:'‹ Quay lại', said:false, manual:false,
+            onPick:(c)=>{ if(OPT==='B') preferred[norm(parsed.token||'lan')]=c.id;
+                          Object.assign(draft, keep, {recipientId:c.id, changed:true, justPicked:OPT==='B', fromMemory:false}); showDraft(); }});
+}
+
+/* ===== MÀN HÌNH 3: lệnh chuyển (chung, phần đầu khác theo option) ===== */
+function buildDraft(){
+  const c = byId(draft.recipientId);
+  let head = '', why = '', backT = 's-home';
+  if(draft.src==='A'){
+    head = `<div class="card self" style="padding:10px 14px"><div class="lbl">📒 Điền sẵn từ sổ ghi nợ của bạn — chưa chuyển tiền</div><div class="evidence">Bạn đã ghi lúc ${A.debt?A.debt.created:''} hôm qua.</div></div>`;
+    why = draft.changed ? 'Người nhận bạn vừa chọn lại.' : 'Người nhận bạn đã chọn khi ghi nợ.';
+  } else if(draft.src==='B'){
+    head = `<div class="card ai" style="padding:10px 14px"><div class="lbl">✨ Bản nháp do AI soạn — chưa chuyển tiền</div><div class="evidence">Bạn đã nói: <span class="said">“${parsed.said||''}”</span></div></div>`;
+    why = 'Lý do chọn: ' + c.last + '.'; backT = 's-ask';
+  } else {
+    head = `<div class="card ai" style="padding:10px 14px"><div class="lbl">✨ AI đề xuất — chưa chuyển tiền</div><div class="quote"><div class="meta">Lan Nguyễn · Team Marketing 🍜 · hôm qua 12:40</div>“Bữa nay mình trả nha, mỗi người 200k nhé 😄”</div></div>`;
+    why = draft.changed ? 'Người nhận bạn vừa chọn lại.' : 'Khớp người gửi tin nhắn trong nhóm Team Marketing.';
+  }
+  $('draftHead').innerHTML = head;
+  $('draftBack').textContent = draft.src==='B' ? '‹ Sửa câu lệnh' : '‹ Trang chủ';
+  $('draftBack').onclick = ()=>go(backT);
+  $('rememberBox').innerHTML = draft.src!=='B' ? '' : draft.justPicked
+    ? `<div class="remember">✓ Đã ghi nhớ: lần sau nói “${parsed.token||'Lan'}” sẽ ưu tiên ${c.name}.</div>`
+    : draft.fromMemory ? `<div class="remember">Chọn ${c.name} vì lần trước bạn đã chọn người này khi nói “${parsed.token}”. Không đúng? Bấm “Đổi”.</div>` : '';
+  $('dAv').textContent = c.name[0]; $('dAv').style.background = c.color;
+  $('dName').textContent = c.name; $('dNick').textContent = c.nick; $('dAcc').textContent = c.acc;
+  $('dWhy').textContent = why;
+  $('dAmt').value = draft.amount ? fmt(draft.amount) : '';
+  $('dNote').value = draft.note || '';
+  onAmt(true);
+}
+function showDraft(){ buildDraft(); go('s-draft'); }
+function onAmt(silent){
+  draft.amount = num($('dAmt').value);
+  if(!silent) log('Sửa số tiền: '+$('dAmt').value);
+  $('amtWarn').innerHTML = draft.amount ? '' : `<div class="warn">⚠️ ${OPT==='B'?'AI không nghe rõ số tiền trong câu của bạn. ':''}Vui lòng nhập số tiền.</div>`;
+  $('confirmBtn').disabled = !draft.amount;
+}
+function cancelDraft(){ log('Huỷ lệnh chuyển'); go('s-cancel'); }
+
+/* ===== Chuyển thủ công (chung) ===== */
+let manualPick = null;
+function openManual(p, fromAI){
+  manualPick = p && p.recipientId || null;
+  const kept = [];
+  if(p && p.candidates && p.candidates.length) kept.push('người nhận “'+p.token+'”');
+  if(p && p.amount) kept.push('số tiền '+fmt(p.amount)+'đ');
+  if(p && p.note) kept.push('lời nhắn “'+p.note+'”');
+  $('manualMsg').innerHTML = fromAI
+    ? `<div class="warn">AI chưa hiểu hết câu “${p.said||''}”. ${kept.length?'Đã giữ lại: '+kept.join(', ')+'. ':''}Bạn hãy điền nốt phần còn lại.</div>` : '';
+  const list = $('manualList'); list.innerHTML='';
+  const show = p && p.candidates && p.candidates.length ? p.candidates.map(byId) : CONTACTS;
+  show.forEach(c=>{
+    const b=document.createElement('button'); b.className='person';
+    b.innerHTML=personHTML(c);
+    b.onclick=()=>{ manualPick=c.id; [...list.children].forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); log('Thủ công: chọn '+c.name); };
+    list.appendChild(b);
+  });
+  $('mAmt').value = p && p.amount ? fmt(p.amount) : '';
+  $('mNote').value = p && p.note || '';
+  log(fromAI ? 'Fallback thủ công (AI không hiểu)' : 'Mở chuyển thủ công');
+  go('s-manual');
+}
+function manualNext(){
+  const v = num($('mAmt').value);
+  if(!manualPick || !v){ alert('Vui lòng chọn người nhận và nhập số tiền.'); return; }
+  draft = {src:'manual', recipientId:manualPick, amount:v, note:$('mNote').value};
+  toPin(true, 's-manual');
+}
+
+/* ===== PIN (chung) ===== */
+function toPin(fromManual, back){
+  if(!fromManual){ draft.note = $('dNote').value; draft.amount = num($('dAmt').value); }
+  pinBack = back || 's-draft';
+  const c = byId(draft.recipientId);
+  $('pinSummary').innerHTML = `Chuyển <b>${fmt(draft.amount)}đ</b> cho <b>${c.name}</b><div class="muted">${c.acc}${draft.note?' · “'+draft.note+'”':''}</div>`;
+  pin=''; drawPin();
+  log('Mở PIN: '+c.name+' · '+fmt(draft.amount)+'đ · "'+(draft.note||'')+'"');
+  go('s-pin');
+}
+function drawPin(){ $('pinDots').innerHTML = Array.from({length:6},(_,i)=>`<div class="dot ${i<pin.length?'f':''}"></div>`).join(''); }
+function buildKeys(){
+  ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(x=>{
+    const b=document.createElement('button'); b.textContent=x;
+    if(!x) b.style.visibility='hidden';
+    b.onclick=()=>{
+      if(x==='⌫') pin=pin.slice(0,-1); else if(pin.length<6) pin+=x;
+      drawPin();
+      if(pin.length===6) setTimeout(done,300);
+    };
+    $('keys').appendChild(b);
+  });
+}
+function done(){
+  const c = byId(draft.recipientId);
+  const correct = c.id==='lan-nguyen' && draft.amount===200000;
+  $('doneSummary').innerHTML = `<div class="row"><span>Người nhận</span><b>${c.name}</b></div>
+    <div class="row"><span>Tài khoản</span><span>${c.acc}</span></div>
+    <div class="row"><span>Số tiền</span><b>${fmt(draft.amount)}đ</b></div>
+    <div class="row"><span>Lời nhắn</span><span>${draft.note||'—'}</span></div>
+    <div class="row"><span>Thời gian</span><span>${$('clock').textContent} ${A.phase==='T0'&&OPT==='A'?'hôm qua':'hôm nay'}</span></div>`;
+  if(OPT==='A') A.debt = null;
+  if(OPT==='C') C.state = 'paid';
+  log('HOÀN TẤT · '+(correct?'ĐÚNG người & số tiền':'SAI: '+c.name+' '+fmt(draft.amount)+'đ')+' · tổng '+((Date.now()-t0)/1000).toFixed(0)+'s');
+  go('s-done');
+}
+
+/* ===== Khởi động ===== */
+document.addEventListener('keydown', e=>{
+  if((e.key==='n'||e.key==='N') && !['TEXTAREA','INPUT'].includes(document.activeElement.tagName)) $('note').classList.toggle('on');
+});
+if(location.hash==='#note') $('note').classList.add('on');
+buildKeys();
+setOpt('A');
+</script>
+</body>
+</html>
