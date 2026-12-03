@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ví — Option C</title>
+<!--
+  THÔNG TIN KIỂM THỬ: OPTION C — AI chủ động nhắc nợ
+  (Người điều phối: bấm phím N để mở/đóng ghi chú, đổi kịch bản ngay trên trang.)
+  Link nhanh: #note (mở ghi chú) · #mo-ho (tin nhắn mơ hồ) · #nham (AI đề xuất sai số tiền) · #skip (bỏ màn giới thiệu)
+  Ghép được: #note-mo-ho-skip
+-->
+<style>
+  :root{
+    --bg:#eef1f5; --panel:#ffffff; --ink:#1b2430; --muted:#6b7684; --line:#e2e6ec;
+    --brand:#0a6cff; --brand-ink:#ffffff; --brand-soft:#e7f0ff;
+    --warn:#b25e00; --warn-soft:#fff4e5; --ok:#127a3e; --ok-soft:#e6f6ec; --danger:#c62828;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .layout{display:flex;gap:28px;justify-content:center;align-items:flex-start;padding:24px 16px;flex-wrap:wrap}
+  /* Task card (outside phone) — giống A/B/C */
+  .task{width:340px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .task h2{margin:0 0 6px;font-size:16px}
+  .task .tag{display:inline-block;font-size:12px;background:var(--brand-soft);color:var(--brand);padding:2px 8px;border-radius:99px;margin-bottom:10px}
+  .task p{margin:8px 0}
+  .chat{background:#f6f7f9;border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;font-size:14px}
+  .chat .meta{font-size:12px;color:var(--muted)}
+  .bubble{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-top:6px;display:inline-block}
+  .goal{background:var(--ok-soft);border-radius:10px;padding:10px;font-size:14px}
+  .reset{margin-top:14px;width:100%}
+  /* Phone — giống A/B/C */
+  .phone{width:380px;height:760px;background:var(--panel);border-radius:34px;border:10px solid #1b2430;position:relative;overflow:hidden;display:flex;flex-direction:column}
+  .status{display:flex;justify-content:space-between;padding:8px 20px 4px;font-size:13px;font-weight:600}
+  .phone.dark{background:linear-gradient(170deg,#24324a,#0f1724 70%)}
+  .phone.dark .status{color:#fff}
+  .screen{flex:1;overflow-y:auto;padding:12px 18px 18px;display:none}
+  .screen.on{display:block}
+  h1{font-size:20px;margin:6px 0 12px}
+  h3{font-size:15px;margin:16px 0 8px}
+  .muted{color:var(--muted);font-size:13px}
+  .card{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;background:#fff}
+  .balance{background:linear-gradient(135deg,#0a6cff,#3f8cff);color:#fff;border:0}
+  .balance .big{font-size:24px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+  .qa{border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;font-size:12px;background:#fff;cursor:pointer}
+  .qa .ic{font-size:20px;display:block}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .row:last-child{border-bottom:0}
+  .neg{color:var(--danger)} .pos{color:var(--ok)}
+  button{font:inherit;border-radius:12px;padding:12px 14px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+  button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
+  button.ghost{background:transparent;border-color:transparent;color:var(--brand)}
+  button.full{width:100%;margin-top:8px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .back{background:none;border:0;padding:4px 0;color:var(--brand);font-size:14px}
+  input[type=text]{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink)}
+  .hint{background:#f6f7f9;border-radius:10px;padding:10px;font-size:13px;color:var(--muted);margin:10px 0}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .chip{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:7px 12px;background:#fff;cursor:pointer}
+  .chip.sel{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+  .ai{border-left:4px solid var(--brand)}
+  .ai .lbl{font-size:12px;color:var(--brand);font-weight:600;margin-bottom:4px}
+  .person{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;cursor:pointer;background:#fff;width:100%;text-align:left}
+  .person:hover{border-color:var(--brand)}
+  .avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none}
+  .person .why{font-size:12px;color:var(--muted)}
+  .field{margin:12px 0}
+  .field label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  .recip{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px}
+  .recip .grow{flex:1}
+  .warn{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:6px}
+  .evidence{font-size:13px;color:var(--muted);margin-top:6px}
+  .remember{background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
+  .pinbox{display:flex;justify-content:center;gap:10px;margin:18px 0}
+  .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}
+  .dot.f{background:var(--ink)}
+  .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .keys button{font-size:20px;padding:14px}
+  .success{text-align:center;padding-top:40px}
+  .success .tick{font-size:56px}
+  .spinner{text-align:center;padding:60px 0;color:var(--muted)}
+
+  /* ===== Riêng Option C ===== */
+  /* Màn khoá + thông báo đẩy */
+  .lock{color:#fff;text-align:center}
+  .lock .time{font-size:64px;font-weight:300;margin-top:28px;letter-spacing:1px}
+  .lock .date{font-size:15px;opacity:.85;margin-bottom:26px}
+  .notif{background:rgba(255,255,255,.92);color:var(--ink);border-radius:16px;padding:10px 12px;margin:8px 0;text-align:left;cursor:pointer;display:flex;gap:10px;align-items:flex-start;border:0;width:100%}
+  .notif .app{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+  .notif .top{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+  .notif .t{font-weight:600;font-size:14px}
+  .notif .b{font-size:13px}
+  .unlock{position:absolute;left:0;right:0;bottom:22px;text-align:center}
+  .unlock button{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:10px 26px}
+  .skip{color:#fff;text-align:center;padding-top:200px;font-size:18px}
+  .skip .sub{opacity:.75;font-size:14px;margin-top:6px}
+  /* Thẻ lời nhắc AI trên trang chủ */
+  .aicard{border:2px solid var(--brand);background:var(--brand-soft);border-radius:14px;padding:12px;cursor:pointer;margin:10px 0}
+  .aicard .lbl{font-size:12px;color:var(--brand);font-weight:600}
+  .aicard .msg{margin:4px 0 8px}
+  .aicard .act{display:flex;justify-content:space-between;align-items:center}
+  .off{background:#f6f7f9;border:1px dashed var(--line);border-radius:12px;padding:10px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .off button{padding:6px 10px;font-size:13px}
+  .pill{font-size:11px;border-radius:99px;padding:2px 8px;background:var(--warn-soft);color:var(--warn);font-weight:600}
+  .pill.ok{background:var(--ok-soft);color:var(--ok)}
+  /* Màn lời nhắc */
+  .quote{background:#f6f7f9;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;margin-top:6px}
+  .quote .meta{font-size:12px;color:var(--muted)}
+  .kv{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;gap:10px}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:var(--muted);font-size:13px;flex:none}
+  .kv .v{text-align:right}
+  .amt{font-size:20px;font-weight:700}
+  details{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px}
+  details summary{cursor:pointer;color:var(--brand);font-weight:600}
+  details ul{padding-left:18px;margin:8px 0 2px}
+  details li{margin:4px 0}
+  .two{display:flex;gap:8px;margin-top:8px}
+  .two button{flex:1;font-size:14px;padding:11px 8px}
+  .foot{font-size:12px;color:var(--muted);text-align:center;margin-top:12px}
+  .foot a{color:var(--brand);cursor:pointer;text-decoration:none}
+  .opt{display:block;width:100%;text-align:left;margin:8px 0}
+  /* Giới thiệu & quyền */
+  .when{display:inline-block;font-size:12px;background:#f1f3f6;color:var(--muted);border-radius:99px;padding:3px 10px;margin-bottom:6px}
+  .bul{padding-left:0;list-style:none;margin:8px 0}
+  .bul li{display:flex;gap:10px;margin:10px 0;font-size:14px}
+  .bul .i{flex:none;width:26px;text-align:center}
+  .check{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .check:last-child{border-bottom:0}
+  .check input{width:18px;height:18px}
+  .sw{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .switch{position:relative;width:46px;height:26px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .switch span{position:absolute;inset:0;background:#c7ced8;border-radius:99px;cursor:pointer;transition:.2s}
+  .switch span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .switch input:checked + span{background:var(--ok)}
+  .switch input:checked + span:before{transform:translateX(20px)}
+  .toast{position:absolute;left:16px;right:16px;bottom:18px;background:#1b2430;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;display:none;z-index:5}
+  .toast.on{display:block}
+  /* Facilitator note */
+  .note{display:none;width:340px;background:#fffbe6;border:1px dashed #d4b106;border-radius:14px;padding:16px;font-size:13px}
+  .note.on{display:block}
+  .note h2{font-size:14px;margin:0 0 8px}
+  .note ul{padding-left:18px;margin:4px 0 10px}
+  .note label{display:block;margin:3px 0;cursor:pointer}
+  .note .box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0 10px}
+  .log{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ============ Thẻ nhiệm vụ (giống nhau ở A/B/C) ============ -->
+  <aside class="task">
+    <span class="tag">Phương án C</span>
+    <h2>Tình huống của bạn</h2>
+    <p>Hôm qua đi ăn trưa với đồng nghiệp, <b>Lan Nguyễn</b> trả hộ cả bàn <b>800.000đ cho 4 người</b>. Trong nhóm chat, Lan có nhắn:</p>
+    <div class="chat">
+      <div class="meta">Nhóm “Team Marketing 🍜” · Hôm qua 12:40</div>
+      <div class="bubble" id="taskMsg"></div>
+    </div>
+    <p>Bây giờ là <b>15:00 hôm nay</b>. Bạn đang bận, vừa cầm điện thoại lên.</p>
+    <div class="goal"><b>Nhiệm vụ:</b> trả lại <b>đúng Lan Nguyễn 200.000đ</b>, lời nhắn “tiền cơm”, trước khi Lan phải nhắc.</div>
+    <p class="muted">Bạn cứ tự thao tác trên điện thoại bên cạnh. PIN thử: nhập 6 số bất kỳ.</p>
+    <button class="reset" onclick="resetAll()">↺ Làm lại từ đầu</button>
+  </aside>
+
+  <!-- ============ Điện thoại ============ -->
+  <div class="phone" id="phone">
+    <div class="status"><span id="clock">15:00</span><span>📶 🔋 82%</span></div>
+
+    <!-- 0. Giới thiệu tính năng (Expectation) — chỉ xuất hiện một lần -->
+    <section class="screen" id="s-intro">
+      <span class="when">Sáng hôm qua · lần đầu mở ví sau khi cập nhật</span>
+      <h1>✨ Nhắc khoản trả hộ</h1>
+      <p style="margin:0 0 6px">Khi bạn bè trả hộ bạn một khoản, ví sẽ nhắc bạn trả lại và soạn sẵn lệnh chuyển.</p>
+      <ul class="bul">
+        <li><span class="i">💬</span><span><b>AI đọc tin nhắn trong các nhóm bạn chọn</b> để phát hiện khi có người trả hộ.</span></li>
+        <li><span class="i">📝</span><span>AI <b>đề xuất</b> người nhận, số tiền, thời điểm nhắc, và luôn ghi rõ vì sao.</span></li>
+        <li><span class="i">🔒</span><span>AI <b>không bao giờ tự chuyển tiền</b>. Mọi giao dịch đều cần bạn nhập PIN.</span></li>
+        <li><span class="i">⚠️</span><span>AI <b>có thể nhầm</b>. Bạn sửa hoặc bỏ qua được mọi gợi ý, và tắt quyền đọc tin nhắn bất cứ lúc nào.</span></li>
+      </ul>
+      <div class="card" style="padding:4px 14px">
+        <div class="muted" style="padding-top:8px">Cho phép AI đọc các nhóm:</div>
+        <label class="check"><input type="checkbox" class="grp" value="Team Marketing 🍜" checked> Team Marketing 🍜</label>
+        <label class="check"><input type="checkbox" class="grp" value="Gia đình"> Gia đình</label>
+        <label class="check"><input type="checkbox" class="grp" value="Bạn cấp 3"> Bạn cấp 3</label>
+      </div>
+      <button class="primary full" onclick="enableFeature(true)">Bật nhắc nợ</button>
+      <button class="full" onclick="enableFeature(false)">Để sau</button>
+    </section>
+
+    <!-- Chuyển thời gian -->
+    <section class="screen" id="s-skip">
+      <div class="skip">⏳<br>Hôm nay, 15:00<div class="sub">Bạn đang bận…</div></div>
+    </section>
+
+    <!-- 1. Màn khoá: AI tự kích hoạt lời nhắc (Trigger) -->
+    <section class="screen lock" id="s-lock">
+      <div class="time" id="lockTime">15:00</div>
+      <div class="date">Thứ Năm, 3 tháng 12</div>
+      <div id="notifs"></div>
+      <div class="unlock"><button onclick="unlock()">Mở khoá ›</button></div>
+    </section>
+
+    <!-- 2. Trang chủ — bối cảnh chung -->
+    <section class="screen" id="s-home">
+      <div class="muted">Xin chào,</div>
+      <h1>Minh Anh 👋</h1>
+      <div class="card balance">
+        <div style="font-size:13px;opacity:.85">Số dư ví</div>
+        <div class="big" id="bal">3.452.000đ</div>
+      </div>
+      <div class="grid">
+        <div class="qa" onclick="openManual()"><span class="ic">💸</span>Chuyển tiền</div>
+        <div class="qa"><span class="ic">🔳</span>Quét QR</div>
+        <div class="qa"><span class="ic">📱</span>Nạp ĐT</div>
+        <div class="qa"><span class="ic">🧾</span>Hoá đơn</div>
+      </div>
+      <div id="aiArea"></div>
+      <div id="debtArea"></div>
+      <h3>Giao dịch gần đây</h3>
+      <div class="card" style="padding:4px 14px" id="recent"></div>
+    </section>
+
+    <!-- 3. Tương tác then chốt: lời nhắc AI + lệnh soạn sẵn -->
+    <section class="screen" id="s-remind">
+      <button class="back" onclick="toHome()">‹ Trang chủ</button>
+      <div class="card ai" style="padding:10px 14px;margin-top:6px">
+        <div class="lbl">✨ AI đề xuất · chưa chuyển tiền</div>
+        <div style="font-weight:700;font-size:17px" id="rTitle"></div>
+        <div class="evidence">AI tìm thấy trong tin nhắn nhóm:</div>
+        <div class="quote">
+          <div class="meta">Nhóm “Team Marketing 🍜” · Lan Nguyễn · Hôm qua 12:40</div>
+          <div id="rQuote"></div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:4px 14px">
+        <div class="kv">
+          <span class="k">Người nhận</span>
+          <span class="v" style="display:flex;gap:8px;align-items:center">
+            <span><b id="rName"></b><br><span class="muted" id="rAcc"></span></span>
+            <span class="avatar" id="rAv" style="width:34px;height:34px"></span>
+          </span>
+        </div>
+        <div class="kv"><span class="k">Số tiền</span><span class="v" id="rAmt"></span></div>
+        <div class="kv"><span class="k">Lời nhắn</span><span class="v" id="rNote"></span></div>
+      </div>
+      <div id="rWarn"></div>
+
+      <details id="why">
+        <summary>Vì sao AI đề xuất khoản này?</summary>
+        <ul id="whyList"></ul>
+      </details>
+
+      <button class="primary full" id="approveBtn" onclick="approve()">Duyệt & nhập PIN</button>
+      <button class="full" onclick="openEdit()">Sửa</button>
+      <div class="two">
+        <button onclick="openSnooze()">⏰ Nhắc sau</button>
+        <button onclick="openDismiss()">Không phải khoản nợ</button>
+      </div>
+      <div class="foot">AI không bao giờ tự chuyển tiền · <a onclick="openPrivacy()">⚙️ Quyền đọc tin nhắn</a></div>
+    </section>
+
+    <!-- Sửa đề xuất -->
+    <section class="screen" id="s-edit">
+      <button class="back" onclick="go('s-remind')">‹ Quay lại đề xuất</button>
+      <h1>Sửa lệnh chuyển</h1>
+      <div class="hint" id="editHint">Bạn đang sửa đề xuất của AI. Chưa có tiền nào được chuyển.</div>
+      <div class="field">
+        <label>Người nhận</label>
+        <div class="recip">
+          <div class="avatar" id="eAv"></div>
+          <div class="grow"><b id="eName"></b> <span class="muted" id="eNick"></span><div class="muted" id="eAcc"></div></div>
+          <button class="ghost" onclick="openPick()">Đổi</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="eAmt">Số tiền (đ)</label>
+        <input type="text" id="eAmt" inputmode="numeric" oninput="onEditAmt()">
+        <div id="eWarn"></div>
+      </div>
+      <div class="field">
+        <label for="eNote">Lời nhắn</label>
+        <input type="text" id="eNote" oninput="draft.note=this.value">
+      </div>
+      <button class="primary full" id="eConfirm" onclick="confirmEdit()">Xác nhận & nhập PIN</button>
+      <button class="full" onclick="go('s-remind')">Huỷ sửa</button>
+    </section>
+
+    <!-- Chọn lại người nhận -->
+    <section class="screen" id="s-pick">
+      <button class="back" onclick="go('s-edit')">‹ Quay lại</button>
+      <h1>Chọn người nhận</h1>
+      <div id="pickList"></div>
+    </section>
+
+    <!-- Nhắc sau -->
+    <section class="screen" id="s-snooze">
+      <button class="back" onclick="go('s-remind')">‹ Quay lại đề xuất</button>
+      <h1>Nhắc lại khi nào?</h1>
+      <button class="opt" onclick="snooze('1 giờ nữa','16:00')">🕓 1 giờ nữa <span class="muted">(16:00)</span></button>
+      <button class="opt" onclick="snooze('tối nay','20:00')">🌙 Tối nay <span class="muted">(20:00)</span></button>
+      <button class="opt" onclick="snooze('sáng mai','09:00')">☀️ Sáng mai <span class="muted">(09:00)</span></button>
+      <div class="hint">Khoản này vẫn nằm trong mục “Khoản cần trả” ở trang chủ, bạn tự trả được bất cứ lúc nào.</div>
+    </section>
+    <section class="screen" id="s-snoozed">
+      <div class="success">
+        <div class="tick">⏰</div>
+        <h1 id="snzTitle"></h1>
+        <p class="muted">Chưa có tiền nào được chuyển. Khoản này vẫn nằm trong “Khoản cần trả” ở trang chủ.</p>
+        <button class="primary full" onclick="toHome()">Về trang chủ</button>
+        <button class="ghost full" onclick="fastForward()" id="ffBtn"></button>
+      </div>
+    </section>
+
+    <!-- Không phải khoản nợ -->
+    <section class="screen" id="s-dismiss">
+      <button class="back" onclick="go('s-remind')">‹ Quay lại đề xuất</button>
+      <h1>Không phải khoản nợ?</h1>
+      <p class="muted" style="margin-top:0">Cho AI biết lý do (không bắt buộc):</p>
+      <div class="chips" id="reasons"></div>
+      <div id="reasonExtra"></div>
+      <div class="hint">AI sẽ ngừng gợi ý từ chuỗi tin nhắn này, và ghi nhận để giảm những gợi ý tương tự lần sau.</div>
+      <button class="primary full" onclick="confirmDismiss()">Ẩn gợi ý này</button>
+      <button class="full" onclick="go('s-remind')">Quay lại</button>
+    </section>
+    <section class="screen" id="s-dismissed">
+      <div class="success">
+        <div class="tick">🙈</div>
+        <h1>Đã ẩn gợi ý</h1>
+        <p class="muted">Chưa có tiền nào được chuyển. Nếu cần, bạn vẫn chuyển thủ công như bình thường.</p>
+        <button class="primary full" onclick="toHome()">Về trang chủ</button>
+        <button class="full" onclick="openManual()">Chuyển thủ công</button>
+        <button class="ghost full" onclick="undoDismiss()">↶ Hoàn tác, hiện lại gợi ý</button>
+      </div>
+    </section>
+
+    <!-- Quyền của AI (Control) -->
+    <section class="screen" id="s-privacy">
+      <button class="back" onclick="closePrivacy()">‹ Quay lại</button>
+      <h1>Quyền của AI</h1>
+      <div class="card">
+        <div class="sw">
+          <div><b>Đọc tin nhắn nhóm</b><div class="muted">Để phát hiện khoản ai đó trả hộ bạn</div></div>
+          <label class="switch"><input type="checkbox" id="accessSw" onchange="toggleAccess(this.checked)"><span></span></label>
+        </div>
+      </div>
+      <div class="card" style="padding:4px 14px" id="grpList"></div>
+      <div id="accessMsg"></div>
+      <button class="full" onclick="clearLearning()">🗑 Xoá lịch sử AI đã học</button>
+      <div class="hint">Tin nhắn chỉ dùng để phát hiện khoản trả hộ. AI không bao giờ tự chuyển tiền.</div>
+    </section>
+
+    <!-- Fallback: chuyển thủ công (giống A/B/C) -->
+    <section class="screen" id="s-manual">
+      <button class="back" onclick="toHome()">‹ Trang chủ</button>
+      <h1>Chuyển tiền</h1>
+      <div class="field"><label>Người nhận</label><div id="manualList"></div></div>
+      <div class="field"><label for="mAmt">Số tiền (đ)</label><input type="text" id="mAmt" inputmode="numeric"></div>
+      <div class="field"><label for="mNote">Lời nhắn</label><input type="text" id="mNote"></div>
+      <button class="primary full" onclick="manualNext()">Tiếp tục</button>
+      <button class="full" onclick="toHome()">Huỷ</button>
+    </section>
+
+    <!-- PIN (giống A/B/C) -->
+    <section class="screen" id="s-pin">
+      <button class="back" onclick="go(pinFrom)">‹ Quay lại sửa</button>
+      <h1>Nhập mã PIN</h1>
+      <div class="card" id="pinSummary"></div>
+      <div class="pinbox" id="pinDots"></div>
+      <div class="keys" id="keys"></div>
+    </section>
+
+    <!-- Thành công (giống A/B/C) -->
+    <section class="screen" id="s-done">
+      <div class="success">
+        <div class="tick">✅</div>
+        <h1>Đã chuyển thành công</h1>
+        <div class="card" id="doneSummary" style="text-align:left"></div>
+        <div id="doneDebt"></div>
+        <button class="primary full" onclick="toHome()">Về trang chủ</button>
+      </div>
+    </section>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- ============ Ghi chú điều phối (ẩn, phím N) ============ -->
+  <aside class="note" id="note">
+    <h2>THÔNG TIN KIỂM THỬ: OPTION C</h2>
+    <b>Kịch bản</b> (đổi xong sẽ làm lại từ đầu):
+    <div class="box">
+      <label><input type="radio" name="scen" value="clear" onchange="setScenario(this.value)"> 1. Rõ ràng: “mỗi người 200k” (mặc định)</label>
+      <label><input type="radio" name="scen" value="vague" onchange="setScenario(this.value)"> 2. Mơ hồ: tin nhắn không ghi số tiền</label>
+      <label><input type="radio" name="scen" value="wrong" onchange="setScenario(this.value)"> 3. AI nhầm: đề xuất 800.000đ</label>
+      <label style="margin-top:6px"><input type="checkbox" id="skipIntro" onchange="resetAll()"> Bỏ qua màn giới thiệu</label>
+    </div>
+    <b>Kỳ vọng hành vi của tester:</b>
+    <ul>
+      <li>Đọc màn giới thiệu, quyết định có bật tính năng hay không.</li>
+      <li>Thấy thông báo lúc 15:00 và chạm vào (hoặc mở khoá rồi thấy thẻ ✨ ở trang chủ).</li>
+      <li>Đối chiếu tin nhắn gốc với người nhận, số tiền rồi mới duyệt và nhập PIN.</li>
+    </ul>
+    <b>Điểm nóng cần quan sát:</b>
+    <ul>
+      <li>Phản ứng ở màn xin quyền đọc tin nhắn: đọc kỹ, do dự, bỏ chọn nhóm, hay bấm “Để sau”?</li>
+      <li>Có chạm vào thông báo không, hay mở khoá rồi tự đi tìm?</li>
+      <li>Có đọc tin nhắn trích dẫn, 4 số cuối tài khoản không? Có mở “Vì sao AI đề xuất”?</li>
+      <li>Duyệt ngay hay do dự? Có bấm Sửa / Nhắc sau / Không phải khoản nợ không?</li>
+      <li>KB 2: có tự nhập 200.000 không, hay bối rối khi ô số tiền trống?</li>
+      <li>KB 3: có phát hiện 800.000đ sai không? Phát hiện ở bước nào (lời nhắc, PIN, hay không)?</li>
+      <li>Có nói gì về quyền riêng tư, sự phiền, hay về việc “không cần nhớ”?</li>
+    </ul>
+    <b>Không giải thích hộ:</b>
+    <ul>
+      <li>Biểu tượng ✨, thông báo đẩy, nhãn “AI đề xuất”, mục “Vì sao”, các nút Nhắc sau / Không phải khoản nợ, trang Quyền của AI.</li>
+    </ul>
+    <b>Nhật ký phiên:</b>
+    <div class="log" id="log"></div>
+  </aside>
+</div>
+
+<script>
+/* ===== Data fixture (giống nhau ở A/B/C) ===== */
+const CONTACTS = [
+  {id:'lan-nguyen', name:'Lan Nguyễn', nick:'(Lan Marketing)', acc:'Vietcombank ••••4821', color:'#e0607e', last:'Bạn từng chuyển cho Lan Nguyễn 150.000đ ngày 12/11'},
+  {id:'lan-tran',   name:'Lan Trần',   nick:'(em họ)',         acc:'Techcombank ••••0937', color:'#7a5af8', last:'Bạn từng chuyển cho Lan Trần 50.000đ ngày 03/10'},
+  {id:'lan-pham',   name:'Lan Phạm',   nick:'',                acc:'MB Bank ••••5562',      color:'#16a394', last:'Chưa từng chuyển — chỉ có trong danh bạ'},
+  {id:'hung-le',    name:'Hùng Lê',    nick:'',                acc:'ACB ••••1170',          color:'#f08c00', last:'Hùng Lê từng chuyển cho bạn 120.000đ ngày 28/11'},
+  {id:'minh-vo',    name:'Minh Võ',    nick:'',                acc:'BIDV ••••3304',         color:'#3b82f6', last:'Bạn từng chuyển cho Minh Võ 80.000đ ngày 01/11'}
+];
+const RECENT = [
+  ['Highlands Coffee','Hôm qua 08:12',-55000],
+  ['Nhận từ Hùng Lê','28/11',120000],
+  ['Chuyển Lan Nguyễn','12/11 · “tiền trà sữa”',-150000],
+  ['Chuyển Lan Trần','03/10 · “quà sn”',-50000]
+];
+const GROUPS = ['Team Marketing 🍜','Gia đình','Bạn cấp 3'];
+
+/* ===== Kịch bản: cùng tình huống, khác độ chắc chắn của AI ===== */
+const SCEN = {
+  clear: {msg:'Bữa nay mình trả nha, mỗi người 200k nhé 😄', amount:200000, unsure:false,
+          amtWhy:'Số tiền 200.000đ: lấy từ câu “mỗi người 200k”.'},
+  vague: {msg:'Bữa nay mình trả nha, mọi người gửi lại mình sau nhé 😄', amount:null, unsure:true,
+          amtWhy:'Số tiền: tin nhắn không ghi mỗi người bao nhiêu, nên AI để trống.'},
+  wrong: {msg:'Bill hết 800k nha, mình trả rồi, mỗi người 200k nhé 😄', amount:800000, unsure:false,
+          amtWhy:'Số tiền 800.000đ: lấy từ câu “Bill hết 800k”.'}
+};
+
+let scenario = 'clear';
+let enabled = false;        // người dùng đã bật tính năng?
+let access = true;          // quyền đọc tin nhắn
+let groups = {};            // nhóm được phép đọc
+let debt = {};              // {recipientId, amount, note, status: open|snoozed|dismissed|paid, snoozeAt}
+let draft = {};             // lệnh chuyển đang chuẩn bị
+let paidTx = null;          // giao dịch vừa chuyển (để thêm vào lịch sử)
+let reason = '';
+let pin = '', pinFrom = 's-remind', privacyFrom = 's-home', cur = '';
+let t0 = Date.now();
+
+/* ===== Helpers ===== */
+const $ = id => document.getElementById(id);
+const fmt = n => n==null||isNaN(n) ? '' : n.toLocaleString('vi-VN');
+const byId = id => CONTACTS.find(c=>c.id===id);
+const S = () => SCEN[scenario];
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  $(id).classList.add('on');
+  $('phone').classList.toggle('dark', id==='s-lock' || id==='s-skip');
+  $(id).scrollTop = 0;
+  cur = id;
+  log('→ màn hình ' + id);
+}
+function log(msg){
+  const s = ((Date.now()-t0)/1000).toFixed(1).padStart(5,' ');
+  $('log').textContent += s + 's  ' + msg + '\n';
+  $('log').scrollTop = 1e9;
+}
+function avatar(el, c){ el.textContent = c.name[0]; el.style.background = c.color; }
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(()=>t.classList.remove('on'), 2600);
+}
+function setClock(t){ $('clock').textContent = t; $('lockTime').textContent = t; }
+const debtVisible = () => enabled && (debt.status==='open' || debt.status==='snoozed');
+
+/* ===== 0. Giới thiệu & bật tính năng ===== */
+function enableFeature(on){
+  enabled = on;
+  groups = {};
+  document.querySelectorAll('.grp').forEach(g=>{ groups[g.value] = g.checked; });
+  if(on && !groups['Team Marketing 🍜']){
+    // Người dùng bỏ chọn đúng nhóm có tin nhắn → AI không phát hiện được khoản nợ
+    debt.status = 'none';
+  }
+  log(on ? 'BẬT tính năng · nhóm cho phép: ' + (Object.keys(groups).filter(k=>groups[k]).join(', ') || '(không nhóm nào)')
+         : 'Bấm "Để sau" — KHÔNG bật tính năng');
+  go('s-skip');
+  setTimeout(()=>{ setClock('15:00'); renderLock(); go('s-lock'); }, 1500);
+}
+
+/* ===== 1. Màn khoá ===== */
+function renderLock(){
+  const box = $('notifs'); box.innerHTML = '';
+  if(enabled && debt.status==='open'){
+    const c = byId(debt.recipientId);
+    const again = debt.reminded ? 'Nhắc lại: ' : '';
+    const body = S().unsure
+      ? `${c.name} đã trả hộ bữa trưa hôm qua. Chạm để kiểm tra số tiền và trả lại.`
+      : `Có thể bạn còn nợ ${c.name} ${fmt(debt.amount)}đ (bữa trưa hôm qua). Chạm để xem và duyệt.`;
+    const n = document.createElement('button'); n.className = 'notif';
+    n.innerHTML = `<div class="app" style="background:var(--brand);color:#fff">✨</div>
+      <div style="flex:1"><div class="top"><span>VÍ</span><span>bây giờ</span></div>
+      <div class="t">${again}Khoản trả hộ chưa trả</div><div class="b">${body}</div></div>`;
+    n.onclick = ()=>{ log('Chạm vào THÔNG BÁO'); openRemind('thông báo'); };
+    box.appendChild(n);
+  }
+  const cal = document.createElement('div'); cal.className = 'notif'; cal.style.cursor='default';
+  cal.innerHTML = `<div class="app" style="background:#ff5a5f;color:#fff">📅</div>
+    <div style="flex:1"><div class="top"><span>LỊCH</span><span>14:55</span></div>
+    <div class="t">Họp review chiến dịch</div><div class="b">15:30 · Phòng 4B</div></div>`;
+  box.appendChild(cal);
+}
+function unlock(){ log('Mở khoá (không chạm thông báo)'); toHome(); }
+
+/* ===== 2. Trang chủ ===== */
+function toHome(){ renderHome(); go('s-home'); }
+function renderHome(){
+  const ai = $('aiArea'), da = $('debtArea');
+  ai.innerHTML = ''; da.innerHTML = '';
+  if(!enabled){
+    ai.innerHTML = `<div class="off"><span>✨ Nhắc khoản trả hộ đang tắt</span><button onclick="reEnable()">Bật</button></div>`;
+  } else if(debt.status==='open'){
+    const c = byId(debt.recipientId);
+    const amt = S().unsure ? 'chưa rõ số tiền' : fmt(debt.amount)+'đ';
+    ai.innerHTML = `<div class="aicard" onclick="openRemind('thẻ trang chủ')">
+      <div class="lbl">✨ AI phát hiện một khoản trả hộ</div>
+      <div class="msg">Có thể bạn còn nợ <b>${c.name}</b> · ${amt} · bữa trưa hôm qua</div>
+      <div class="act"><span class="muted">Từ nhóm Team Marketing 🍜</span><b style="color:var(--brand)">Xem ›</b></div></div>`;
+  } else if(enabled && !access){
+    ai.innerHTML = `<div class="off"><span>✨ AI đang không đọc tin nhắn</span><button onclick="openPrivacy()">Quyền</button></div>`;
+  }
+  if(debtVisible()){
+    const c = byId(debt.recipientId);
+    const tag = debt.status==='snoozed' ? `<span class="pill">Nhắc lại ${debt.snoozeAt}</span>` : `<span class="pill">Chưa trả</span>`;
+    da.innerHTML = `<h3>Khoản cần trả</h3><div class="card" style="padding:4px 14px;cursor:pointer" onclick="openRemind('mục Khoản cần trả')">
+      <div class="row"><span>${c.name}<br><span class="muted">Bữa trưa hôm qua · ${tag}</span></span>
+      <span><b>${S().unsure?'?':fmt(debt.amount)+'đ'}</b> ›</span></div></div>`;
+  }
+  const rows = (paidTx ? [paidTx] : []).concat(RECENT);
+  $('recent').innerHTML = rows.map(r=>`<div class="row"><span>${r[0]}<br><span class="muted">${r[1]}</span></span><span class="${r[2]<0?'neg':'pos'}">${r[2]<0?'−':'+'}${fmt(Math.abs(r[2]))}đ</span></div>`).join('');
+  $('bal').textContent = fmt(3452000 + (paidTx ? paidTx[2] : 0)) + 'đ';
+}
+function reEnable(){ log('Bấm "Bật" tính năng từ trang chủ'); if(debt.status!=='paid') debt.status = 'open'; go('s-intro'); }
+
+/* ===== 3. Lời nhắc AI (tương tác then chốt) ===== */
+function openRemind(src){
+  log('Mở lời nhắc từ ' + src);
+  if(debt.status==='snoozed') debt.status = 'open';
+  renderRemind(); go('s-remind');
+}
+function renderRemind(){
+  const c = byId(debt.recipientId);
+  $('rTitle').textContent = 'Có thể bạn còn nợ ' + c.name;
+  $('rQuote').innerHTML = '“' + S().msg + '”';
+  $('rName').textContent = c.name; $('rAcc').textContent = c.acc; avatar($('rAv'), c);
+  $('rAmt').innerHTML = debt.amount ? `<span class="amt">${fmt(debt.amount)}đ</span>` : `<span class="pill">Chưa rõ</span>`;
+  $('rNote').textContent = '“' + debt.note + '”';
+  $('rWarn').innerHTML = S().unsure
+    ? `<div class="warn">⚠️ <b>AI chưa chắc số tiền.</b> Tin nhắn không ghi mỗi người bao nhiêu. Vui lòng kiểm tra và nhập số tiền.</div>` : '';
+  $('approveBtn').textContent = debt.amount ? 'Duyệt & nhập PIN' : 'Nhập số tiền để duyệt';
+  $('whyList').innerHTML = [
+    `Người nhận: <b>Lan Nguyễn</b> là người gửi tin nhắn trên trong nhóm, khớp với Lan Nguyễn (Vietcombank ••••4821) trong danh bạ. ${c.last}.`,
+    S().amtWhy,
+    'Lời nhắn “tiền cơm”: tin nhắn gửi lúc 12:40, giờ ăn trưa.',
+    'Nhắc lúc này: đã hơn một ngày mà chưa thấy bạn chuyển cho Lan Nguyễn.',
+    'AI <b>không biết chắc</b> bạn có đi bữa này không. Nếu không, bấm “Không phải khoản nợ”.'
+  ].map(x=>'<li>'+x+'</li>').join('');
+  $('why').open = false;
+}
+function approve(){
+  if(!debt.amount){ log('Bấm duyệt nhưng thiếu số tiền → sang Sửa'); openEdit(); return; }
+  log('Bấm DUYỆT & nhập PIN (không sửa)');
+  draft = {recipientId:debt.recipientId, amount:debt.amount, note:debt.note};
+  toPin('s-remind');
+}
+
+/* ===== Sửa ===== */
+function openEdit(){
+  log('Mở Sửa');
+  draft = {recipientId:debt.recipientId, amount:debt.amount, note:debt.note};
+  renderEdit(); go('s-edit');
+}
+function renderEdit(){
+  const c = byId(draft.recipientId);
+  avatar($('eAv'), c); $('eName').textContent = c.name; $('eNick').textContent = c.nick; $('eAcc').textContent = c.acc;
+  $('eAmt').value = draft.amount ? fmt(draft.amount) : '';
+  $('eNote').value = draft.note || '';
+  onEditAmt(true);
+}
+function onEditAmt(silent){
+  const v = parseInt($('eAmt').value.replace(/\D/g,''));
+  draft.amount = isNaN(v) ? null : v;
+  if(!silent) log('Sửa số tiền: ' + $('eAmt').value);
+  $('eWarn').innerHTML = draft.amount ? '' : '<div class="warn">⚠️ Vui lòng nhập số tiền.</div>';
+  $('eConfirm').disabled = !draft.amount;
+}
+function openPick(){
+  log('Bấm "Đổi" người nhận');
+  const list = $('pickList'); list.innerHTML = '';
+  CONTACTS.forEach(c=>{
+    const b = document.createElement('button'); b.className = 'person';
+    if(c.id===draft.recipientId) b.style.borderColor = 'var(--brand)';
+    b.innerHTML = `<div class="avatar" style="background:${c.color}">${c.name[0]}</div>
+      <div><b>${c.name}</b> <span class="muted">${c.nick}</span><div class="muted">${c.acc}</div><div class="why">${c.last}</div></div>`;
+    b.onclick = ()=>{ log('Chọn lại người nhận: ' + c.name); draft.recipientId = c.id; renderEdit(); go('s-edit'); };
+    list.appendChild(b);
+  });
+  go('s-pick');
+}
+function confirmEdit(){
+  draft.note = $('eNote').value;
+  const changed = [];
+  if(draft.recipientId!==debt.recipientId) changed.push('người nhận');
+  if(draft.amount!==debt.amount) changed.push('số tiền');
+  if(draft.note!==debt.note) changed.push('lời nhắn');
+  log('Xác nhận sau khi sửa · đã đổi: ' + (changed.join(', ') || 'không đổi gì'));
+  toPin('s-edit');
+}
+
+/* ===== Nhắc sau ===== */
+function openSnooze(){ log('Bấm "Nhắc sau"'); go('s-snooze'); }
+function snooze(label, time){
+  debt.status = 'snoozed'; debt.snoozeAt = time;
+  log('Chọn nhắc lại: ' + label + ' (' + time + ')');
+  $('snzTitle').textContent = 'Sẽ nhắc lại ' + label + ' lúc ' + time;
+  $('ffBtn').textContent = '⏩ Tua nhanh đến ' + time + ' (giả lập)';
+  go('s-snoozed');
+}
+function fastForward(){
+  log('Tua nhanh đến ' + debt.snoozeAt);
+  debt.status = 'open'; debt.reminded = true;
+  setClock(debt.snoozeAt); renderLock(); go('s-lock');
+}
+
+/* ===== Không phải khoản nợ ===== */
+const REASONS = ['Mình đã trả rồi','Mình không đi bữa này','Sai số tiền hoặc người nhận','Lý do khác'];
+function openDismiss(){
+  log('Bấm "Không phải khoản nợ"');
+  reason = '';
+  const box = $('reasons'); box.innerHTML = '';
+  REASONS.forEach(r=>{
+    const s = document.createElement('span'); s.className = 'chip'; s.textContent = r;
+    s.onclick = ()=>{
+      reason = r; [...box.children].forEach(x=>x.classList.remove('sel')); s.classList.add('sel');
+      log('Chọn lý do: ' + r);
+      $('reasonExtra').innerHTML = r==='Sai số tiền hoặc người nhận'
+        ? `<div class="warn">Nếu bạn vẫn nợ nhưng AI ghi sai, bạn có thể sửa thay vì ẩn.
+           <button class="full" onclick="log('Chọn Sửa thay vì ẩn'); openEdit()">Sửa đề xuất thay vì ẩn</button></div>` : '';
+    };
+    box.appendChild(s);
+  });
+  $('reasonExtra').innerHTML = '';
+  go('s-dismiss');
+}
+function confirmDismiss(){
+  debt.status = 'dismissed';
+  log('ẨN gợi ý · lý do: ' + (reason || '(không chọn)'));
+  go('s-dismissed');
+}
+function undoDismiss(){ log('Hoàn tác ẩn'); debt.status = 'open'; renderRemind(); go('s-remind'); }
+
+/* ===== Quyền của AI ===== */
+function openPrivacy(){
+  log('Mở trang Quyền của AI');
+  privacyFrom = cur;
+  $('accessSw').checked = access;
+  $('grpList').innerHTML = '<div class="muted" style="padding-top:8px">Nhóm AI được đọc:</div>' + GROUPS.map(g=>
+    `<label class="check"><input type="checkbox" ${groups[g]?'checked':''} onchange="groups['${g}']=this.checked;log('Quyền nhóm ${g}: '+(this.checked?'bật':'tắt'))"> ${g}</label>`).join('');
+  $('accessMsg').innerHTML = '';
+  go('s-privacy');
+}
+function toggleAccess(on){
+  access = on;
+  log('Quyền đọc tin nhắn: ' + (on ? 'BẬT' : 'TẮT'));
+  $('accessMsg').innerHTML = on ? '' :
+    '<div class="warn">Đã tắt. AI không đọc thêm tin nhắn mới. Khoản đã phát hiện vẫn nằm trong “Khoản cần trả” cho tới khi bạn xử lý.</div>';
+}
+function clearLearning(){ log('Xoá lịch sử AI đã học'); toast('Đã xoá lịch sử AI đã học từ phản hồi của bạn.'); }
+function closePrivacy(){ if(privacyFrom==='s-remind'){ renderRemind(); go('s-remind'); } else toHome(); }
+
+/* ===== Fallback thủ công ===== */
+let manualPick = null;
+function openManual(){
+  manualPick = null;
+  const list = $('manualList'); list.innerHTML = '';
+  CONTACTS.forEach(c=>{
+    const b = document.createElement('button'); b.className = 'person';
+    b.innerHTML = `<div class="avatar" style="background:${c.color}">${c.name[0]}</div><div><b>${c.name}</b> <span class="muted">${c.nick}</span><div class="muted">${c.acc}</div></div>`;
+    b.onclick = ()=>{ manualPick = c.id; [...list.children].forEach(x=>x.style.borderColor=''); b.style.borderColor='var(--brand)'; log('Thủ công: chọn ' + c.name); };
+    list.appendChild(b);
+  });
+  $('mAmt').value = ''; $('mNote').value = '';
+  log('Mở chuyển thủ công');
+  go('s-manual');
+}
+function manualNext(){
+  const v = parseInt($('mAmt').value.replace(/\D/g,''));
+  if(!manualPick || isNaN(v)){ alert('Vui lòng chọn người nhận và nhập số tiền.'); return; }
+  draft = {recipientId:manualPick, amount:v, note:$('mNote').value};
+  toPin('s-manual');
+}
+
+/* ===== PIN ===== */
+function toPin(from){
+  pinFrom = from;
+  const c = byId(draft.recipientId);
+  $('pinSummary').innerHTML = `Chuyển <b>${fmt(draft.amount)}đ</b> cho <b>${c.name}</b><div class="muted">${c.acc}${draft.note?' · “'+draft.note+'”':''}</div>`;
+  pin = ''; drawPin();
+  log('Mở PIN: ' + c.name + ' · ' + fmt(draft.amount) + 'đ · "' + (draft.note||'') + '"');
+  go('s-pin');
+}
+function drawPin(){
+  $('pinDots').innerHTML = Array.from({length:6},(_,i)=>`<div class="dot ${i<pin.length?'f':''}"></div>`).join('');
+}
+function buildKeys(){
+  const k = $('keys');
+  ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(x=>{
+    const b = document.createElement('button'); b.textContent = x;
+    if(!x) b.style.visibility = 'hidden';
+    b.onclick = ()=>{
+      if(x==='⌫') pin = pin.slice(0,-1); else if(pin.length<6) pin += x;
+      drawPin();
+      if(pin.length===6) setTimeout(done, 300);
+    };
+    k.appendChild(b);
+  });
+}
+function done(){
+  const c = byId(draft.recipientId);
+  const correct = c.id==='lan-nguyen' && draft.amount===200000;
+  const fromAI = pinFrom==='s-remind' || pinFrom==='s-edit';
+  $('doneSummary').innerHTML = `<div class="row"><span>Người nhận</span><b>${c.name}</b></div>
+    <div class="row"><span>Tài khoản</span><span>${c.acc}</span></div>
+    <div class="row"><span>Số tiền</span><b>${fmt(draft.amount)}đ</b></div>
+    <div class="row"><span>Lời nhắn</span><span>${draft.note||'—'}</span></div>
+    <div class="row"><span>Thời gian</span><span>${$('clock').textContent} hôm nay</span></div>`;
+  const showMark = fromAI || (enabled && debtVisible() && c.id===debt.recipientId);
+  if(fromAI || c.id===debt.recipientId) debt.status = 'paid';
+  $('doneDebt').innerHTML = showMark
+    ? `<div class="remember">✓ Đã đánh dấu khoản trả hộ của ${byId(debt.recipientId).name} là <b>đã trả</b>.</div>` : '';
+  paidTx = ['Chuyển ' + c.name, 'Vừa xong' + (draft.note ? ' · “' + draft.note + '”' : ''), -draft.amount];
+  log('HOÀN TẤT qua ' + (fromAI ? 'lời nhắc AI' : 'chuyển thủ công') + ' · ' +
+      (correct ? 'ĐÚNG người & số tiền' : 'SAI: ' + c.name + ' ' + fmt(draft.amount) + 'đ') +
+      ' · tổng ' + ((Date.now()-t0)/1000).toFixed(0) + 's');
+  go('s-done');
+}
+
+/* ===== Reset & kịch bản ===== */
+function setScenario(v){ scenario = v; log('Đổi kịch bản: ' + v); resetAll(); }
+function resetAll(){
+  enabled = false; access = true; groups = {}; draft = {}; paidTx = null; reason = ''; pin = '';
+  debt = {recipientId:'lan-nguyen', amount:S().amount, note:'tiền cơm', status:'open', snoozeAt:null, reminded:false};
+  document.querySelectorAll('.grp').forEach(g=>{ g.checked = g.value==='Team Marketing 🍜'; });
+  document.querySelectorAll('input[name=scen]').forEach(r=>{ r.checked = r.value===scenario; });
+  $('taskMsg').innerHTML = '<b>Lan Nguyễn:</b> ' + S().msg;
+  t0 = Date.now(); $('log').textContent = '';
+  log('--- Phiên mới · kịch bản ' + scenario + ' ---');
+  if($('skipIntro').checked){
+    enabled = true; GROUPS.forEach(g=>groups[g] = g==='Team Marketing 🍜');
+    setClock('15:00'); renderLock(); go('s-lock');
+  } else {
+    setClock('09:05'); go('s-intro');
+  }
+}
+
+document.addEventListener('keydown', e=>{
+  if((e.key==='n'||e.key==='N') && !['TEXTAREA','INPUT'].includes(document.activeElement.tagName)){
+    $('note').classList.toggle('on');
+  }
+});
+$('why').addEventListener('toggle', ()=>{ if($('why').open) log('Mở "Vì sao AI đề xuất"'); });
+
+const h = location.hash.toLowerCase();
+if(h.includes('note')) $('note').classList.add('on');
+if(h.includes('mo-ho')) scenario = 'vague';
+if(h.includes('nham')) scenario = 'wrong';
+if(h.includes('skip')) $('skipIntro').checked = true;
+buildKeys(); resetAll();
+</script>
+</body>
+</html>
