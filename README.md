@@ -45,7 +45,7 @@ Ba option đều lấy từ Solution Parking Lot ngày 17, không thêm ý tư�
 - **A khác C:** cả hai đều nhắc, nhưng ở A **người dùng tạo** khoản nợ. Ở C **AI tạo** từ dữ liệu, nên người dùng phải tin vào AI.
 
 **Prototype** (xem [prototype-link.md](prototype-link.md)):
-- **A (Nguyễn Công Hoàn):** https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option-a/
+- **A:** https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option-a/
 - **B:** https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option-b/
 - **C:** *(link)*
 
