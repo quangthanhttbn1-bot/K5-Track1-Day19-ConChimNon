@@ -45,7 +45,7 @@ Ba option đều lấy từ Solution Parking Lot ngày 17, không thêm ý tư�
 - **A khác C:** cả hai đều nhắc, nhưng ở A **người dùng tạo** khoản nợ. Ở C **AI tạo** từ dữ liệu, nên người dùng phải tin vào AI.
 
 **Prototype** (xem [prototype-link.md](prototype-link.md)):
-- **A:** *(link)*
+- **A (Nguyễn Công Hoàn):** https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option-a/
 - **B:** https://quangthanhttbn1-bot.github.io/K5-Track1-Day19-ConChimNon/prototypes/option-b/
 - **C:** *(link)*
 
@@ -53,11 +53,11 @@ Ba option đều lấy từ Solution Parking Lot ngày 17, không thêm ý tư�
 
 > Mỗi người một đoạn: họ tên, mã học viên, option phụ trách, phần đóng góp vào Human–AI Decision Table và việc hỗ trợ đồng đội.
 
-### Họ tên — Mã học viên
+### Nguyễn Công Hoàn — 2A202603972
 
-- **Option phụ trách:**
-- **Đóng góp vào Human–AI Decision Table:**
-- **Hỗ trợ đồng đội:**
+- **Option phụ trách:** Option A — Sổ ghi nợ tự tay (Không AI)
+- **Đóng góp vào Human–AI Decision Table:** Thiết kế & xây dựng prototype Option A tại [prototypes/option-a/index.html](prototypes/option-a/index.html) bám sát 4 trụ cột (Expectation: *"Ví chỉ nhắc đúng những gì bạn ghi, không tự đoán"*; Role & Agency: *Don't Act*, bắt buộc nhập PIN; Evidence: hiện nguyên văn ghi chú & thời điểm ghi ở T0; Control & Recovery: sửa, xoá, dời giờ nhắc, huỷ trước PIN và fallback chuyển thủ công).
+- **Hỗ trợ đồng đội:** *(bổ sung sau các phiên kiểm thử)*
 
 ### Họ tên — Mã học viên
 
