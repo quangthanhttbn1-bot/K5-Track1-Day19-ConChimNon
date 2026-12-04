@@ -136,10 +136,11 @@ Các đề xuất khác (làm lại bước chọn người khi trùng tên ở 
 |---|---|---|
 | Claude Code (Claude Opus 5.5) | Nguyễn Quang Thành | Dựng khung báo cáo; code prototype B và trang gộp A/B/C; trình bày phiếu feedback theo mẫu 4 tầng; thao tác Git |
 | Claude Code (Claude Opus 5.5) | Nguyễn Việt Hưng | Code prototype C và tích hợp vào trang gộp; chạy thử các luồng; điền tổng hợp phiên 3 và soạn quyết định nhóm; viết README |
-| *(chưa khai báo)* | Nguyễn Công Hoàn | *(Hoàn bổ sung trong [ai-support-log.md](ai-support-log.md))* |
+| Antigravity (Gemini 4 Hydrogen) | Nguyễn Công Hoàn | Code prototype Option A ; cập nhật link và mục đóng góp trong README; dựng khung phiếu feedback theo mẫu |
 
 - **AI hỗ trợ hiệu quả ở khâu:** code nhanh prototype từ Human–AI Decision Table; chạy thử luồng trước khi đưa cho tester; trình bày phiếu feedback theo đúng mẫu; thao tác Git và gộp nội dung.
 - **Sai sót của AI mà nhóm đã tự tay chỉnh sửa:**
   - Xoá bản prototype Option A do AI sinh ra trong lần dựng khung đầu, vì Option A do Hoàn phụ trách.
   - Tự điền dữ kiện quan sát (câu nói nguyên văn, thao tác, số lần hỏi) trong phiếu feedback, không để AI suy đoán hay lấp chỗ trống.
   - Rà lại phần diễn giải và Next Change do AI gợi ý, chỉ giữ những ý có dữ kiện từ phiên test.
+  - Rà lại link GitHub Pages và format mục thành viên trong README (sửa link `hoan11052004.github.io` 404 và lỗi thay nhầm 3 ô thành viên do AI sửa nhầm).
