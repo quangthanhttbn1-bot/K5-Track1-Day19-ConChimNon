@@ -140,7 +140,7 @@ Các đề xuất khác (làm lại bước chọn người khi trùng tên ở 
 
 - **AI hỗ trợ hiệu quả ở khâu:** code nhanh prototype từ Human–AI Decision Table; chạy thử luồng trước khi đưa cho tester; trình bày phiếu feedback theo đúng mẫu; thao tác Git và gộp nội dung.
 - **Sai sót của AI mà nhóm đã tự tay chỉnh sửa:**
-  - Xoá bản prototype Option A do AI sinh ra trong lần dựng khung đầu, vì Option A do Hoàn phụ trách.
+  - Xoá bản prototype Option A do AI sinh ra trong lần dựng khung đầu.
   - Tự điền dữ kiện quan sát (câu nói nguyên văn, thao tác, số lần hỏi) trong phiếu feedback, không để AI suy đoán hay lấp chỗ trống.
   - Rà lại phần diễn giải và Next Change do AI gợi ý, chỉ giữ những ý có dữ kiện từ phiên test.
-  - Rà lại link GitHub Pages và format mục thành viên trong README (sửa link `hoan11052004.github.io` 404 và lỗi thay nhầm 3 ô thành viên do AI sửa nhầm).
+  - Rà lại link GitHub Pages và format mục thành viên trong README.
